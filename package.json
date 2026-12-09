@@ -7,10 +7,12 @@
     "start": "node index.js",
     "register": "node deploy-commands.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "discord.js": "^14.19.3",
-    "dotenv": "^16.4.7",
-    "mongodb": "^6.15.0"
+    "dotenv": "^16.6.1",
+    "mongodb": "^6.22.0"
   }
 }
