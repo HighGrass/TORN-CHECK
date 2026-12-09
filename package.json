@@ -1,0 +1,16 @@
+{
+  "name": "torn-market-history-bot",
+  "version": "1.0.0",
+  "description": "Discord bot that archives TORN item market listings in MongoDB",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "register": "node deploy-commands.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7",
+    "mongodb": "^6.15.0"
+  }
+}
