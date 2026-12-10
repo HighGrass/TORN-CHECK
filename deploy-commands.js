@@ -1,16 +1,16 @@
-// Registo manual dos comandos: node src/deployCommands.js
-// Também pode ser importado: const deploy = require("./src/deployCommands");
+// Registo manual dos comandos: node deploy-commands.js
+// Também pode ser importado: const deploy = require("./deploy-commands");
 require("dotenv").config();
 
-const loadCommands = require("./commands");
-const deployCommands = require("./handlers/deployCommands");
+const loadCommands = require("./src/commands");
+const deployCommands = require("./src/handlers/deployCommands");
 
 function collectCommands() {
   const commands = loadCommands();
   const boardCommands = [
-    require("./board/commands/score"),
-    require("./board/commands/top"),
-    require("./board/commands/item")
+    require("./src/commands/score"),
+    require("./src/commands/top"),
+    require("./src/commands/item")
   ];
 
   for (const cmd of boardCommands) {

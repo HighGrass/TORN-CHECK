@@ -39,17 +39,17 @@ const short = (n) => {
 };
 const pct = (x) => x.toFixed(1) + '%';
 const META = {
-  stab:  { n: 'Estabilidade', f: (o) => o.stability, v: (x) => x.toFixed(0) + '%', i: (x) => x + '%' },
+  stab:  { n: 'Stability', f: (o) => o.stability, v: (x) => x.toFixed(0) + '%', i: (x) => x + '%' },
   roi:   { n: 'ROI',          f: (o) => o.roiPct,    v: pct, i: (x) => x + '%' },
-  prof:  { n: 'Lucro',        f: (o) => o.profit,    v: short, i: short },
-  qty:   { n: 'Unidades',     f: (o) => o.qty,       v: (x) => String(x), i: (x) => String(x) },
-  inv:   { n: 'Investimento', f: (o) => o.investment, v: short, i: short },
-  net:   { n: 'Lucro líq.',   f: (o) => o.net,       v: short, i: short },
+  prof:  { n: 'Profit',        f: (o) => o.profit,    v: short, i: short },
+  qty:   { n: 'Units',     f: (o) => o.qty,       v: (x) => String(x), i: (x) => String(x) },
+  inv:   { n: 'Investment', f: (o) => o.investment, v: short, i: short },
+  net:   { n: 'Net profit',   f: (o) => o.net,       v: short, i: short },
   gap:   { n: 'Gap',          f: (o) => o.gapPct,    v: (x, o) => (o.gapMin ? '≥' : '') + pct(x), i: (x) => x + '%' },
   wall:  { n: 'Walls',        f: (o) => o.wallPct,   v: (x, o) => x.toFixed(0) + '%' + (o.aboveWall ? '↑' : ''), i: (x) => x + '%' },
-  trend: { n: 'Tendência 7d', f: (o) => o.trend7,    v: (x) => (x > 0 ? '+' : '') + pct(x), i: (x, st) => `-${st.trendDown}/+${st.trendUp}%` },
-  fresh: { n: 'Idade',        f: (o) => o.ageMin,    v: (x) => x.toFixed(0) + 'm', i: (x) => x + 'm' },
-  src:   { n: 'Fonte',        f: (o) => o.source,    v: (x) => String(x), i: (x) => String(x) },
+  trend: { n: '7d trend', f: (o) => o.trend7,    v: (x) => (x > 0 ? '+' : '') + pct(x), i: (x, st) => `-${st.trendDown}/+${st.trendUp}%` },
+  fresh: { n: 'Age',        f: (o) => o.ageMin,    v: (x) => x.toFixed(0) + 'm', i: (x) => x + 'm' },
+  src:   { n: 'Source',        f: (o) => o.source,    v: (x) => String(x), i: (x) => String(x) },
 };
 
 /** Decomposição do score: uma linha por critério + score final */
@@ -61,7 +61,7 @@ function explain(o, cfg, st) {
     const raw = m.f(o), missing = NEEDS[k] && o[NEEDS[k]] == null;
     const state = w <= 0 ? 'off' : missing ? 'nodata' : 'ok';
     if (state === 'ok') den += w;
-    return { k, name: m.n, val: raw == null ? 'n/d' : m.v(raw, o), ideal: m.i(cfg[k].i, st), w, sub: s[k] ?? 0, state, pts: 0 };
+    return { k, name: m.n, val: raw == null ? 'n/a' : m.v(raw, o), ideal: m.i(cfg[k].i, st), w, sub: s[k] ?? 0, state, pts: 0 };
   });
   let score = 0;
   rows.forEach((r) => { if (r.state === 'ok' && den) { r.pts = r.sub * r.w / den; score += r.pts; } });

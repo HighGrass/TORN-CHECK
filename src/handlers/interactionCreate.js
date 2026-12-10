@@ -27,7 +27,7 @@ function createInteractionHandler({ commands, collections }) {
         return interaction.respond([]).catch(() => {});
       }
 
-      const message = "Ocorreu um erro ao executar este comando.";
+      const message = "Something went wrong while running this command.";
 
       if (interaction.deferred || interaction.replied) {
         return interaction.editReply(message).catch(() => {});

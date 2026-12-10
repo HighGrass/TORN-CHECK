@@ -18,7 +18,7 @@ function isModerator(i) {
 // Devolve true se pode continuar; caso contrário responde e devolve false.
 async function requireModerator(i) {
   if (isModerator(i)) return true;
-  const msg = { content: '⛔ Este comando é só para moderadores.', flags: MessageFlags.Ephemeral };
+  const msg = { content: '⛔ This command is for moderators only.', flags: MessageFlags.Ephemeral };
   try { i.replied || i.deferred ? await i.followUp(msg) : await i.reply(msg); } catch {}
   return false;
 }

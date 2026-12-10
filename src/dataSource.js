@@ -1,12 +1,13 @@
+// ÚNICO módulo que faz pedidos às APIs. Grava na MongoDB; o resto do bot só lê (cópia em memória da BD).
 // Fonte de dados: Item Market (API v2 do Torn) + Bazaars (weav3r.dev). Só leitura.
-// ITEM_IDS=all  -> TODOS os itens transacionáveis do Torn (lista oficial, renovada a cada 24 h)
-// ITEM_IDS=1,2  -> só esses IDs   |   vazio -> drogas + energy drinks
+// ITEM_IDS vazio ou all -> TODOS os itens transacionáveis do Torn (lista oficial, renovada a cada 24 h)
+// ITEM_IDS=1,2  -> só esses IDs   
 const history = require('./history');
-const DEFAULT_IDS = [196,197,198,199,200,201,203,204,205,206,870,530,532,533,553,554,555,985,986,987];
+const { tornSlot, tornTooMany } = require('./tornLimit');
 
 const KEY = () => (process.env.TORN_API_KEY || '').trim();
 const RAW = () => String(process.env.ITEM_IDS || '').trim();
-const isAll = () => /^all$/i.test(RAW());
+const isAll = () => !RAW() || /^all$/i.test(RAW());
 const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.min(hi, Math.max(lo, n)) : d; };
 const BATCH = () => Math.floor(num(process.env.TORN_BATCH, isAll() ? 60 : 40, 1, 80));  // pedidos Torn por ciclo (< 90/min)
 const MIN_VALUE = () => num(process.env.MIN_VALUE, 0, 0, Infinity);                      // ignora itens abaixo deste valor de mercado
@@ -37,13 +38,14 @@ let list = { at: 0, ids: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function getJSON(url) {
+  await tornSlot();
   const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
   const data = await res.json();
-  if (data.error) { const e = new Error(`API ${data.error.code}: ${data.error.error}`); e.code = data.error.code; throw e; }
+  if (data.error) { if (data.error.code === 5) tornTooMany(); const e = new Error(`API ${data.error.code}: ${data.error.error}`); e.code = data.error.code; throw e; }
   return data;
 }
 
-async function loadAllIds(key) {
+async function loadCatalogue(key) {
   if (list.ids.length && Date.now() - list.at < LIST_TTL_MS) return list.ids;
   const data = await getJSON(`https://api.torn.com/torn/?selections=items&key=${encodeURIComponent(key)}`);
   const min = MIN_VALUE();
@@ -53,16 +55,17 @@ async function loadAllIds(key) {
     .filter((it) => it.value > 0 && it.value >= min && it.tradable !== false && it.tradable !== 0)
     .sort((a, b) => b.value - a.value)
     .map((it) => it.id);
-  if (!ids.length) throw new Error('a lista de itens do Torn veio vazia');
+  if (!ids.length) throw new Error('Torn returned an empty item list');
   list = { at: Date.now(), ids };
-  console.log(`[data] ${ids.length} itens transacionáveis carregados`);
+  console.log(`[data] ${ids.length} tradable items loaded`);
   return ids;
 }
 
 async function getIds(key) {
-  if (isAll()) return loadAllIds(key);
+  const all = await loadCatalogue(key);
+  if (isAll()) return all;
   const l = RAW().split(/[\s,;]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  return l.length ? [...new Set(l)] : DEFAULT_IDS;
+  return l.length ? [...new Set(l)] : all;
 }
 
 async function fetchItem(id, key) {
@@ -99,7 +102,7 @@ async function fetchBazaar(id) {
     throw e;
   }
   const data = await res.json();
-  if (!data || !Array.isArray(data.listings)) throw new Error('formato inesperado');
+  if (!data || !Array.isArray(data.listings)) throw new Error('unexpected format');
   return data.listings.map((l) => ({
     price: Number(l.price), amount: Number(l.quantity), source: 'Bazaar',
     who: `${l.player_name || 'ID ' + l.player_id} [${l.player_id}]`,
@@ -108,85 +111,167 @@ async function fetchBazaar(id) {
   })).filter((l) => l.price > 0 && l.amount > 0);
 }
 
-async function marketBatch(ids, key) {
-  const n = Math.min(BATCH(), ids.length);
-  for (let k = 0; k < n; k++) {
-    const id = ids[cursor++ % ids.length];
-    try {
-      const it = await fetchItem(id, key);
-      if (it.avg > 0) { cache.set(id, it); names.set(id, it.name); history.record(id, it.avg); } else cache.delete(id);
-    } catch (e) {
-      console.error(`[data] item ${id}: ${e.message}`);
-      if ([2, 5, 8, 9, 13, 16, 18].includes(e.code)) break; // chave inválida / rate limit
-    }
-    await sleep(GAP_MS);
+// ---- Gravação na base de dados ----
+let db = null; // { latest, snapshots, state }
+const SNAPSHOT_MIN_MS = 6 * 3600 * 1000; // nunca dois registos do mesmo item em menos de 6 h
+
+const median = (p) => (p.length % 2 ? p[(p.length - 1) / 2] : Math.round((p[p.length / 2 - 1] + p[p.length / 2]) / 2));
+
+// Histórico para o /history. A verificação é feita na BD, por isso vale também após reiniciar.
+async function saveSnapshot(it) {
+  const recent = await db.snapshots.findOne({ itemId: it.id, collectedAt: { $gt: new Date(it.at - SNAPSHOT_MIN_MS) } });
+  if (recent) return;
+  const prices = it.listings.map((l) => l.price);
+  await db.snapshots.insertOne({
+    itemId: it.id, itemName: it.name, collectedAt: new Date(it.at), source: 'TORN_API_V2',
+    lowestPrice: prices.length ? prices[0] : null,
+    medianPrice: prices.length ? median(prices) : null,
+    averagePrice: it.avg,
+    listingCount: prices.length,
+    totalQuantity: it.listings.reduce((n, l) => n + l.amount, 0),
+  });
+}
+
+// Um único documento por item: cada recolha substitui os dados anteriores.
+async function saveMarket(it) {
+  cache.set(it.id, it); names.set(it.id, it.name); history.record(it.id, it.avg);
+  await db.latest.updateOne({ itemId: it.id }, { $set: { market: it }, $unset: { snapAt: '' } }, { upsert: true });
+  await saveSnapshot(it);
+}
+
+async function saveBazaar(id, entry) {
+  bazCache.set(id, entry);
+  await db.latest.updateOne({ itemId: id }, { $set: { bazaar: entry } }, { upsert: true });
+}
+
+// ---- Ciclo de recolha (um pedido de cada vez) ----
+const priority = new Set(); // itens a atualizar primeiro (deals publicados, /item)
+const bazPriority = new Set(); // o mesmo para os bazaars
+const status = { startedAt: new Date(), processed: 0, errors: 0 };
+let turn = 0;
+
+function prioritize(ids) {
+  for (const id of ids) {
+    const c = cache.get(Number(id));
+    if (!c || Date.now() - c.at > 30000) priority.add(Number(id));
   }
 }
 
-async function bazBatch(ids) {
-  if (Date.now() < bazBlockUntil) return;
-  const n = Math.min(bazMax(), ids.length), gap = Math.ceil(60000 / bazMax());
-  for (let k = 0; k < n; k++) {
-    if (Date.now() < bazBlockUntil) break;
-    const id = ids[bazCursor++ % ids.length];
+// alterna entre os itens prioritários e a rotação normal, para nenhum ficar parado
+function nextId(ids) {
+  if (priority.size && (turn++ % 2 === 0 || !ids.length)) {
+    const [id] = priority; priority.delete(id); return id;
+  }
+  return ids[cursor++ % ids.length];
+}
+
+/** Pede dados novos destes itens ao recolhedor e espera por eles (ou até ao tempo limite). */
+async function refresh(marketIds, bazaarIds, timeoutMs = 120000) {
+  const since = Date.now() - 30000, end = Date.now() + timeoutMs;
+  const wanted = BAZ_ON() ? bazaarIds : [];
+  for (;;) {
+    const docs = await db.latest.find({ itemId: { $in: [...new Set([...marketIds, ...wanted])] } }).toArray();
+    const byId = new Map(docs.map((d) => [d.itemId, d]));
+    const market = marketIds.filter((id) => !(byId.get(id)?.market?.at >= since));
+    const bazaar = wanted.filter((id) => !(byId.get(id)?.bazaar?.at >= since));
+    if ((!market.length && !bazaar.length) || Date.now() >= end) return;
+    market.forEach((id) => priority.add(id));
+    bazaar.forEach((id) => bazPriority.add(id));
+    await sleep(2000);
+  }
+}
+
+async function marketStep(ids, key) {
+  const id = nextId(ids);
+  try {
+    const it = await fetchItem(id, key);
+    if (it.avg > 0) await saveMarket(it);
+    else { cache.delete(id); await db.latest.deleteOne({ itemId: id }); }
+    status.processed++; status.lastItemName = it.name;
+  } catch (e) {
+    status.errors++;
+    console.error(`[data] item ${id}: ${e.message}`);
+    if ([2, 8, 9, 13, 16, 18].includes(e.code)) await sleep(60000); // chave inválida / bloqueio
+  }
+}
+
+async function marketLoop() {
+  for (;;) {
     try {
-      bazCache.set(id, { at: Date.now(), list: await fetchBazaar(id) });
+      const key = KEY();
+      await marketStep(await getIds(key), key);
+      await db.state.updateOne({ _id: 'collector' },
+        { $set: { ...status, status: 'running', lastProgressAt: new Date() } }, { upsert: true });
+      await sleep(GAP_MS);
+    } catch (e) {
+      console.error('[data]', e.message);
+      await sleep(30000);
+    }
+  }
+}
+
+async function bazLoop() {
+  for (;;) {
+    if (!list.ids.length || Date.now() < bazBlockUntil) { await sleep(2000); continue; }
+    let id;
+    try {
+      const ids = await getIds(KEY());
+      if (bazPriority.size) { [id] = bazPriority; bazPriority.delete(id); }
+      else id = ids[bazCursor++ % ids.length];
+      await saveBazaar(id, { at: Date.now(), list: await fetchBazaar(id) });
     } catch (e) {
       if (e.status === 429) {
         const ms = Math.max(BAZ_BLOCK_MS(), (e.retryAfter || 0) * 1000);
         bazBlockUntil = Date.now() + ms;
-        console.error(`[baz] 429 (limite): bazaars em pausa ${Math.round(ms / 1000)}s`);
-        break;
-      }
-      if (e.status === 401 && bazKey() && !bazKeyBad) { bazKeyBad = true; console.error('[baz] WEAV3R_KEY rejeitada (401): a usar o limite anónimo'); continue; }
-      console.error(`[baz] item ${id}: ${e.message}`);
+        console.error(`[baz] 429 (rate limit): bazaars paused for ${Math.round(ms / 1000)}s`);
+      } else if (e.status === 401 && bazKey() && !bazKeyBad) {
+        bazKeyBad = true;
+        console.error('[baz] WEAV3R_KEY rejected (401): using the anonymous limit');
+      } else console.error(`[baz] item ${id}: ${e.message}`);
     }
-    await sleep(gap);
+    await sleep(Math.ceil(60000 / bazMax()));
   }
 }
 
-// junta as ofertas de bazaar (recentes e com preço plausível) às do Item Market
-function withBazaar(it, now, maxAge) {
-  const b = bazCache.get(it.id);
-  if (!b || now - b.at > maxAge) return it;
-  const lo = it.avg * BAZ_MIN_RATIO, hi = it.avg * BAZ_MAX_RATIO, ml = BAZ_MAX_LISTING_MIN();
+/** Carrega o que está na BD e arranca a recolha. */
+async function startFetcher(collections) {
+  db = collections;
+  for (const doc of await db.latest.find().toArray()) {
+    if (doc.market) { cache.set(doc.itemId, doc.market); names.set(doc.itemId, doc.market.name); }
+    if (doc.bazaar) bazCache.set(doc.itemId, doc.bazaar);
+  }
+  console.log(`[data] ${cache.size} items loaded from the database`);
+  marketLoop();
+  if (BAZ_ON()) bazLoop();
+}
+
+// junta as ofertas de bazaar (com preço plausível) às do Item Market
+function withBazaar(it, b) {
+  if (!b) return it;
+  const now = Date.now(), lo = it.avg * BAZ_MIN_RATIO, hi = it.avg * BAZ_MAX_RATIO, ml = BAZ_MAX_LISTING_MIN();
   const extra = b.list.filter((l) => l.price >= lo && l.price <= hi && (!ml || !l.seen || (now / 1000 - l.seen) / 60 <= ml));
   return extra.length ? Object.assign({}, it, { listings: it.listings.concat(extra).sort((a, c) => a.price - c.price) }) : it;
 }
 
 const decorate = (it) => Object.assign({}, it, history.metrics(it.id));
-const view = (id) => { const it = cache.get(id); return it ? decorate(withBazaar(it, Date.now(), MAX_AGE_MS())) : null; };
 
-/** Atualiza um lote por chamada (rotativo) e devolve os itens em cache ainda recentes. */
+// ---- Leituras: sempre diretamente da base de dados, sem pedidos às APIs ----
+const fromDoc = (doc, now, maxAge) => {
+  const baz = doc.bazaar && now - doc.bazaar.at <= maxAge ? doc.bazaar : null;
+  return Object.assign(decorate(withBazaar(doc.market, baz)), { bazAt: baz?.at });
+};
+
+/** Itens com dados recentes (para o Top e os deals, que não podem mostrar ofertas velhas). */
 async function getItems() {
-  const key = KEY();
-  if (!key) throw new Error('Falta TORN_API_KEY no .env');
-  const ids = await getIds(key);
-  await Promise.all([marketBatch(ids, key), BAZ_ON() ? bazBatch(ids) : null]);
-
-  const set = new Set(ids), now = Date.now(), maxAge = MAX_AGE_MS();
-  for (const [id, it] of cache) if (!set.has(id) || now - it.at > maxAge) cache.delete(id);
-  for (const [id, b] of bazCache) if (!set.has(id) || now - b.at > maxAge) bazCache.delete(id);
-  return [...cache.keys()].map(view);
+  const now = Date.now(), maxAge = MAX_AGE_MS();
+  const docs = await db.latest.find({ 'market.at': { $gte: now - maxAge } }).toArray();
+  return docs.map((doc) => fromDoc(doc, now, maxAge));
 }
 
-/** Item já em cache (com bazaars, histórico, tendência) — ou null. */
-const getCachedItem = (id) => view(Number(id));
-
-/** Item atualizado agora se a cache tiver mais de maxAgeMs (usado pelo /item). */
-async function getFreshItem(id, maxAgeMs = 180000) {
-  id = Number(id);
-  const c = cache.get(id), key = KEY();
-  if (c && Date.now() - c.at <= maxAgeMs) return view(id);
-  if (!key) return c ? view(id) : null;
-  const it = await fetchItem(id, key);
-  if (!(it.avg > 0)) return null;
-  cache.set(id, it); names.set(id, it.name); history.record(id, it.avg);
-  if (BAZ_ON() && Date.now() >= bazBlockUntil) {
-    try { bazCache.set(id, { at: Date.now(), list: await fetchBazaar(id) }); }
-    catch (e) { if (e.status === 429) bazBlockUntil = Date.now() + Math.max(BAZ_BLOCK_MS(), (e.retryAfter || 0) * 1000); }
-  }
-  return view(id);
+/** O último registo guardado de um item, mesmo antigo (it.at diz de quando é) — ou null. */
+async function getItem(id) {
+  const doc = await db.latest.findOne({ itemId: Number(id) });
+  return doc && doc.market ? fromDoc(doc, Date.now(), MAX_AGE_MS()) : null;
 }
 
 /** Pesquisa por nome ou ID (para autocomplete e /item). */
@@ -198,4 +283,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { getItems, getCachedItem, getFreshItem, searchItems };
+module.exports = { startFetcher, refresh, prioritize, getItems, getItem, searchItems };

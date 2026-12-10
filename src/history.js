@@ -7,7 +7,7 @@ const DAY = 86400000;
 let H = {};
 try { H = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch { H = {}; }
 let dirty = false;
-function flush() { if (!dirty) return; try { fs.writeFileSync(FILE, JSON.stringify(H)); dirty = false; } catch {} }
+function flush() { if (!dirty) return; try { fs.writeFileSync(FILE, JSON.stringify(H)); dirty = false; } catch { } }
 setInterval(flush, 5 * 60000).unref();
 process.on('exit', flush);
 process.on('SIGINT', () => { flush(); process.exit(0); });

@@ -1,17 +1,32 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const { explain } = require('./score');
 const { itemStats } = require('./analysis');
 
-const money = (n) => (n == null ? 'n/d' : '$' + Math.round(n).toLocaleString('en-US'));
-const sg = (n, d = 1) => (n == null ? 'n/d' : (n > 0 ? '+' : '') + n.toFixed(d) + '%');
-const pad = (s, n) => String(s).padEnd(n), lp = (s, n) => String(s).padStart(n);
+const money = (n) => (n == null ? '—' : '$' + Math.round(n).toLocaleString('en-US'));
+const signed = (n) => (n == null ? '—' : (n < 0 ? '-' : '+') + money(Math.abs(n)));
+const sg = (n, d = 1) => (n == null ? '—' : (n > 0 ? '+' : '') + n.toFixed(d) + '%');
+const bar = (v, size = 10) => {
+  const n = Math.round(Math.max(0, Math.min(100, v)) / 100 * size);
+  return '▰'.repeat(n) + '▱'.repeat(size - n);
+};
+const color = (score) => (score >= 70 ? 0x2ecc71 : score >= 45 ? 0xf1c40f : 0xe74c3c);
+const gapText = (o) => (o.gapPct == null ? '—' : (o.gapMin ? '≥' : '') + o.gapPct.toFixed(1) + '%');
+const wallText = (o) => (o.wallPct == null ? '—' : o.wallPct.toFixed(0) + '%');
+const num = (n) => n.toLocaleString('en-US');
 
-function table(rows) {
-  const head = pad('Critério', 13) + lp('Valor', 9) + lp('Ideal', 9) + lp('Peso', 5) + lp('Sub', 5) + lp('Pts', 6);
-  const lines = rows.map((r) => pad(r.name, 13) + lp(r.val, 9) + lp(r.ideal, 9) + lp(r.w, 5) +
-    lp(r.state === 'ok' ? r.sub.toFixed(0) : r.state === 'off' ? '–' : 's/d', 5) +
-    lp(r.state === 'ok' ? r.pts.toFixed(1) : '–', 6));
-  return '```\n' + [head, ...lines].join('\n') + '\n```';
+const WIDTH = 40; // distância entre o nome e o valor; baixar se partir linhas no telemóvel
+const row = (label, value, width = WIDTH) => label + ' '.repeat(Math.max(1, width - label.length - String(value).length)) + value;
+const block = (lines) => '```\n' + lines.join('\n') + '\n```';
+
+/** Oferta mais barata no Market, no Bazaar e a referência (a mais baixa das duas). */
+function prices(it) {
+  const cheapest = (source) => (it.listings || [])
+    .filter((l) => l.source === source && l.price > 0 && l.amount > 0)
+    .sort((a, b) => a.price - b.price)[0] || null;
+  const market = cheapest('Market');
+  const bazaar = cheapest('Bazaar');
+  const found = [market, bazaar].filter(Boolean).map((l) => l.price);
+  return { market, bazaar, ref: found.length ? Math.min(...found) : null };
 }
 
 /** r = { it, o, score } (proposta); cfg = configuração do /score */
@@ -19,56 +34,77 @@ function buildDetail(r, cfg) {
   const { it, o } = r;
   const ex = explain(o, cfg.buy, cfg.settings);
   const st = itemStats(it);
+  const p = prices(it);
+  const price = (l) => (l ? money(l.price) : '—');
 
-  const desc =
-    `**Score final: ${ex.score.toFixed(1)}** / 100\n` +
-    `Sub = pontuação do critério (0-100) · Pts = contribuição para o score · s/d = sem dados (ignorado) · – = peso 0\n` +
-    table(ex.rows);
+  const links = [
+    o.link && `[Open listing](${o.link})`,
+    p.market && `[Item Market](${p.market.link})`,
+    p.bazaar && `[Cheapest Bazaar](${p.bazaar.link})`,
+  ].filter(Boolean).join('  ·  ');
 
-  const e = new EmbedBuilder()
-    .setTitle(`🔎 ${it.name} (ID ${it.id})`)
-    .setColor(0x3498db)
-    .setDescription(desc)
-    .addFields({
-      name: '💰 Proposta',
-      value:
-        `${o.source}${o.who ? ' · ' + o.who : ''}\n${o.qty}x @ ${money(o.price)} = **${money(o.investment)}**\n` +
-        `Ref. ${money(it.avg)} · ROI ${o.roiPct.toFixed(1)}% · lucro ${money(o.profit)} · líquido **${money(o.net)}** (taxa ${cfg.settings.fee}%)` +
-        (o.link ? `\n[Abrir](${o.link})` : ''),
-    });
+  const section = (name, lines) => ({ name, value: block(lines) });
+
+  const fields = [
+    section('PRICES', [
+      row('Market', price(p.market)),
+      row('Bazaar', price(p.bazaar)),
+      row('Reference (lowest)', money(p.ref)),
+      row('Torn average', money(it.avg)),
+    ]),
+    section('RESULT', [
+      row('Investment', money(o.investment)),
+      row('Gross profit', signed(o.profit)),
+      row(`Net (fee ${cfg.settings.fee}%)`, signed(o.net)),
+      row('ROI', sg(o.roiPct)),
+    ]),
+  ];
 
   if (st) {
-    e.addFields({
-      name: '📊 Mercado',
-      value:
-        `Mais barato ${money(st.low)} (${sg(st.lowPct, 0)} vs ref.)\n` +
-        `Stock: Market ${st.uM} · Bazaar ${st.uB} · Total ${st.uM + st.uB}\n` +
-        `Abaixo da ref.: ${st.below} un · Vendedores: ${st.sellers}\n` +
-        `Até à 2ª oferta: ${sg(st.gap2)} · até à mediana: ${sg(st.med)}`,
-    });
-    const w = st.walls.length
-      ? st.walls.map((x) => `${money(x.lo)}–${money(x.hi)} · ${x.units} un · ${x.pct.toFixed(0)}% do stock`).join('\n')
-      : 'Sem walls detetadas';
-    e.addFields({
-      name: '🧱 Walls & Gap',
-      value:
-        `${w}\n` +
-        `Esta oferta: ${o.wallPct == null ? 'n/d' : o.wallPct.toFixed(0) + '% do stock a ±3%'}${o.aboveWall ? ' · **acima de uma wall**' : ''}\n` +
-        `Gap até outro lote igual: ${o.gapPct == null ? 'n/d (sem ofertas acima)' : (o.gapMin ? '≥' : '') + o.gapPct.toFixed(1) + '%'}`,
-    });
-    e.addFields({
-      name: '🏷️ Top 5 ofertas',
-      value: '```\n' + st.top.map((l) => `${l.source === 'Market' ? 'Mkt' : 'Baz'} ${lp(money(l.price), 12)} x${l.amount}  ${sg((l.price / st.ref - 1) * 100, 0)}`).join('\n') + '\n```',
-    });
+    fields.push(
+      section('MARKET DATA', [
+        row('Gap', gapText(o)),
+        row('Walls', wallText(o)),
+        row('Market stock', num(st.uM)),
+        row('Bazaar stock', num(st.uB)),
+        row('Units below average', num(st.below)),
+        row('Listings / sellers', st.sellers),
+        row('Distance to 2nd listing', sg(st.gap2)),
+        row('Distance to median', sg(st.med)),
+      ]),
+      section('WALLS', st.walls.length
+        ? st.walls.flatMap((w) => [`${money(w.lo)} – ${money(w.hi)}`, `${bar(w.pct)} ${w.pct.toFixed(0)}% · ${num(w.units)} un`])
+          .concat(o.aboveWall ? ['Warning: listing above a wall'] : [])
+        : ['None detected']),
+      section('CHEAPEST LISTINGS', st.top.map((l) =>
+        l.source.padEnd(8) + money(l.price).padStart(14) + ('x' + num(l.amount)).padStart(8))),
+    );
   }
 
-  e.addFields({
-    name: '📈 Histórico',
-    value: it.trend7 != null || it.stability != null
-      ? `Tendência 7d: ${sg(it.trend7)}\nEstabilidade: ${it.stability != null ? it.stability.toFixed(0) + '% (volatilidade ±' + it.volatility.toFixed(1) + '%)' : 'n/d'}\nDados: ${it.histDays.toFixed(1)} dias`
-      : `A recolher histórico (${(it.histDays || 0).toFixed(1)} dias; precisa de ≥ 1 dia)`,
-  }).setTimestamp();
-  return e;
+  fields.push(
+    section('HISTORY', it.trend7 != null
+      ? [
+        row('7-day trend', sg(it.trend7)),
+        row('Stability', it.stability != null ? it.stability.toFixed(0) + '%' : '—'),
+        row('Days of data', it.histDays.toFixed(1)),
+      ]
+      : [`Collecting (${(it.histDays || 0).toFixed(1)} of 1 day)`]),
+  );
+
+  const criteria = ex.rows.filter((x) => x.state !== 'off').map((x) =>
+    x.name.padEnd(13) + (x.state === 'ok' ? bar(x.sub, 8) : '▱'.repeat(8)) + String(x.state === 'ok' ? x.val : '—').padStart(9));
+  if (criteria.length) fields.push(section('SCORE BREAKDOWN', criteria));
+
+  return new EmbedBuilder()
+    .setTitle(it.name)
+    .setColor(color(ex.score))
+    .setDescription(
+      `**Score ${ex.score.toFixed(0)}**/100  ${bar(ex.score)}\n` +
+      `Buy **${num(o.qty)}x** at **${money(o.price)}** · ${o.source}${o.who ? ' · ' + escapeMarkdown(o.who) : ''}\n` +
+      links)
+    .addFields(fields)
+    .setFooter({ text: `Item #${it.id} · data from ${Math.round((Date.now() - it.at) / 60000)} min ago` })
+    .setTimestamp();
 }
 
-module.exports = { buildDetail };
+module.exports = { buildDetail, prices, money, signed, sg, bar, row, block, gapText, wallText };
