@@ -37,6 +37,15 @@ async function handleReactionAdd(reaction, user) {
   const key = reaction.emoji.id || reaction.emoji.name;
   if (key !== cfg.emojiKey) return;
 
+  // Seja qual for o resultado, a reação do utilizador é sempre removida no fim.
+  try { await processWelcome(reaction, user, cfg); }
+  finally {
+    await reaction.users.remove(user.id)
+      .catch((e) => console.error("[balance] Não consegui remover a reação:", e.message));
+  }
+}
+
+async function processWelcome(reaction, user, cfg) {
   const guild = reaction.message.guild;
   const member = await guild.members.fetch(user.id).catch(() => null);
   if (!member) return;

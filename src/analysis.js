@@ -4,6 +4,7 @@ const WIN = 0.03;          // janela de ±3% à volta do preço
 const WALL_MIN_PCT = 25;   // uma wall tem de juntar pelo menos 25% do stock listado...
 const WALL_MULT = 2.5;     // ...e ser >= 2.5x a oferta mediana
 const WALL_TOP = 3;
+const GAP_MAX_MULT = 3;    // ofertas acima de 3x o preço são outliers e ignoradas no gap (o gap nunca passa de +200%)
 
 const units = (a) => a.reduce((s, l) => s + (Number(l.amount) || 0), 0);
 const bookOf = (item) => (item.listings || []).filter((l) => l.price > 0 && l.amount > 0).slice().sort((a, b) => a.price - b.price);
@@ -40,10 +41,14 @@ function analyzeListing(item, listing) {
   const book = bookOf(item), total = units(book);
   const p = listing.price, q = Number(listing.amount) || 0;
   let gapPct = null, gapMin = false;
+  const cap = p * GAP_MAX_MULT;
   const above = book.filter((l) => l.price > p);
+  const near = above.filter((l) => l.price <= cap); // ofertas com preço absurdo não contam
   let acc = 0;
-  for (const l of above) { acc += l.amount; if (acc >= q) { gapPct = (l.price / p - 1) * 100; break; } }
-  if (gapPct == null && above.length) { gapPct = (above[above.length - 1].price / p - 1) * 100; gapMin = true; } // limite inferior: o livro visível acaba antes
+  for (const l of near) { acc += l.amount; if (acc >= q) { gapPct = (l.price / p - 1) * 100; break; } }
+  if (gapPct == null && near.length) { gapPct = (near[near.length - 1].price / p - 1) * 100; gapMin = true; } // limite inferior: o livro visível acaba antes
+  // só há ofertas acima do limite: o gap é pelo menos (cap - 1), nunca o preço do outlier
+  if (gapPct == null && above.length) { gapPct = (GAP_MAX_MULT - 1) * 100; gapMin = true; }
   const walls = findWalls(item);
   return {
     gapPct, gapMin,

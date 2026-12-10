@@ -20,7 +20,7 @@ const { startPaymentLoop, stopPaymentLoop } = require("./src/balance/payments");
 const { handleReactionAdd } = require("./src/balance/welcome");
 // ---- Role Notified ----
 const notifyStore = require("./src/notify/notifyStore");
-const { handleNotifyReaction, startNotifyLoop, stopNotifyLoop } = require("./src/notify/notifyRole");
+const { handleNotifySelect, SELECT_ID, startNotifyLoop, stopNotifyLoop } = require("./src/notify/notifyRole");
 const boardCommands = [
   require("./src/commands/score"),
   require("./src/commands/top"),
@@ -132,15 +132,16 @@ async function main() {
   client.on("messageReactionAdd", (reaction, user) =>
     handleReactionAdd(reaction, user).catch(e => console.error("[balance] reaction:", e)));
 
-  client.on("messageReactionAdd", (reaction, user) =>
-    handleNotifyReaction(reaction, user).catch(e => console.error("[notify] reaction:", e)));
-
   const baseHandler = createInteractionHandler({ commands, collections });
 
   client.on("interactionCreate", async interaction => {
     // Botões do Top, autocomplete e comandos do sistema Top/Score/Item.
     // Tudo o resto segue para o handler que já tinhas.
     try {
+      if (interaction.isStringSelectMenu() && interaction.customId === SELECT_ID) {
+        await handleNotifySelect(interaction);
+        return;
+      }
       if (interaction.isButton() && interaction.customId.startsWith("tmcd:")) {
         await handleButton(interaction);
         return;

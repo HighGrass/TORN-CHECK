@@ -18,24 +18,30 @@ const WIDTH = 40; // distância entre o nome e o valor; baixar se partir linhas 
 const row = (label, value, width = WIDTH) => label + ' '.repeat(Math.max(1, width - label.length - String(value).length)) + value;
 const block = (lines) => '```\n' + lines.join('\n') + '\n```';
 
-/** Oferta mais barata no Market, no Bazaar e a referência (a mais baixa das duas). */
-function prices(it) {
-  const cheapest = (source) => (it.listings || [])
-    .filter((l) => l.source === source && l.price > 0 && l.amount > 0)
-    .sort((a, b) => a.price - b.price)[0] || null;
-  const market = cheapest('Market');
-  const bazaar = cheapest('Bazaar');
-  const found = [market, bazaar].filter(Boolean).map((l) => l.price);
-  return { market, bazaar, ref: found.length ? Math.min(...found) : null };
+const { prices, AVG_TOP, AVG_MIN } = require('./pricing');
+
+// "$1,050" ou, quando há poucas ofertas, "— (3 offers)"
+const avgText = (avg, have) => (avg != null ? money(avg) : have > 0 ? `— (${have} offer${have === 1 ? '' : 's'})` : '—');
+
+/**
+ * Lucro por unidade (já descontada a fee) face à referência única usada em todas as contas
+ * (ver enrich() em score.js). Por isso Profit/unit × quantidade = Net profit.
+ */
+function unitProfit(o) {
+  if (o.refAvg == null || o.unitNet == null) return null;
+  return { source: o.refSource, avg: o.refAvg, diff: o.unitNet, pct: o.roiPct };
 }
+const refLabel = (u, short) => (!u ? 'Lowest avg' : u.source === 'Torn' ? 'Torn average (ref)' : short ? `Lowest (${u.source})` : `Lowest avg (${u.source})`);
+const unitText = (u) => (u ? `${signed(u.diff)} (${sg(u.pct)})` : '—');
+const arrow = (u) => (!u ? '' : u.diff > 0 ? '▲ ' : u.diff < 0 ? '▼ ' : '= ');
 
 /** r = { it, o, score } (proposta); cfg = configuração do /score */
 function buildDetail(r, cfg) {
   const { it, o } = r;
   const ex = explain(o, cfg.buy, cfg.settings);
   const st = itemStats(it);
-  const p = prices(it);
-  const price = (l) => (l ? money(l.price) : '—');
+  const p = prices(it, o);
+  const u = unitProfit(o);
 
   const links = [
     o.link && `[Open listing](${o.link})`,
@@ -47,16 +53,20 @@ function buildDetail(r, cfg) {
 
   const fields = [
     section('PRICES', [
-      row('Market', price(p.market)),
-      row('Bazaar', price(p.bazaar)),
-      row('Reference (lowest)', money(p.ref)),
-      row('Torn average', money(it.avg)),
+      row('Offer price / unit', money(o.price)),
+      row('Total price', money(o.investment)),
+      '',
+      row('Market avg', avgText(p.marketAvg, p.marketHave)),
+      row('Bazaar avg', avgText(p.bazaarAvg, p.bazaarHave)),
+      row(refLabel(u, true), money(u?.avg)),
     ]),
-    section('RESULT', [
-      row('Investment', money(o.investment)),
+    section('PROFIT', [
+      row('Profit', sg(o.roiPct)),
+      row('Unit', signed(o.unitNet)),
+      row('Total', signed(o.net)),
+      '',
       row('Gross profit', signed(o.profit)),
-      row(`Net (fee ${cfg.settings.fee}%)`, signed(o.net)),
-      row('ROI', sg(o.roiPct)),
+      row('Fee', `${cfg.settings.fee}%`),
     ]),
   ];
 
@@ -107,4 +117,4 @@ function buildDetail(r, cfg) {
     .setTimestamp();
 }
 
-module.exports = { buildDetail, prices, money, signed, sg, bar, row, block, gapText, wallText };
+module.exports = { buildDetail, prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText };

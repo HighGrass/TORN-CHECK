@@ -4,7 +4,7 @@ const { load } = require('./configStore');
 const { getBoard, saveBoard } = require('./boardStore');
 const ROLE_ID = '1580413255505940714';
 
-const { prices, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
+const { prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
 
 /** Melhor proposta (maior score, lucro líquido > 0) de UM item. */
 function bestProposal(it, cfg, includeLosses = false) {
@@ -39,38 +39,63 @@ function buttonRows(top) {
 }
 
 /** Um bloco por proposta. */
-function proposalBlock(r, i, width, { extras = false } = {}) {
+function proposalBlock(r, i, width) {
   const line = (label, value) => row(label, value, width);
   const { it, o } = r;
-  const p = prices(it);
-  const price = (l) => (l ? money(l.price) : '—');
+  const p = prices(it, o);
+  const u = unitProfit(o);
   return `**${i == null ? '' : `${i + 1}. `}${it.name}**` + (o.link ? `  ·  [open](${o.link})` : '') + '\n' + block([
     `/${bar(r.score)} ${r.score.toFixed(0)}/100`,
-    line(`Buy ${o.qty}x (${o.source})`, money(o.price)),
-    ...(extras ? [line('Total price', money(o.investment)), line('Avg market', money(it.avg))] : []),
-    line('Market', price(p.market)),
-    line('Bazaar', price(p.bazaar)),
-    line('Reference', money(p.ref)),
+    `Buy ${o.qty}x (${o.source})`,
+    line('Offer price/unit', money(o.price)),
+    line('Total price', money(o.investment)),
     '',
+    line('Market avg', avgText(p.marketAvg, p.marketHave)),
+    line('Bazaar avg', avgText(p.bazaarAvg, p.bazaarHave)),
+    line(refLabel(u, true), money(u?.avg)),
+    '',
+    line(`${arrow(u)}Profit/unit`, unitText(u)),
     line('Net profit', `${signed(o.net)} (${sg(o.roiPct)})`),
+    '',
     line('Gap', gapText(o)),
     line('Walls', wallText(o) + (o.aboveWall ? ' !' : '')),
   ]);
 }
 
-function buildEmbed(top) {
-  // Usa o maior afastamento (até 40) em que todas as propostas cabem no limite do Discord (4096).
-  const render = (width) => top.map((r, i) => proposalBlock(r, i, width)).join('\n');
-  let width = 40;
-  let desc = render(width);
-  while (desc.length > 4096 && width > 30) desc = render(--width);
-  desc = desc.slice(0, 4096);
-  return new EmbedBuilder()
-    .setTitle(`Top ${top.length} deals`)
-    .setColor(0x2ecc71)
-    .setDescription(desc || 'No deals right now.')
-    .setFooter({ text: 'Press a number for details · ! = above a wall' })
-    .setTimestamp();
+// Limites do Discord: 4096 caracteres por embed e 6000 no total da mensagem (máx. 10 embeds).
+const EMBED_DESC_MAX = 4000, MESSAGE_MAX = 5800;
+
+/**
+ * Divide as propostas por vários embeds, sempre com blocos INTEIROS (nunca corta um bloco ao meio,
+ * senão o último ficava sem o fecho do bloco de código e aparecia desformatado).
+ * Se mesmo assim não couber tudo na mensagem, descarta as últimas propostas.
+ * Devolve { embeds, shown } com shown = nº de propostas incluídas (os botões usam o mesmo nº).
+ */
+function buildEmbeds(top) {
+  const footer = 'Press a number for details · ! = above a wall';
+  const blocks = top.map((r, i) => proposalBlock(r, i, 40));
+
+  let shown = blocks.length;
+  const size = (n) => blocks.slice(0, n).reduce((t, b) => t + b.length + 1, 0) + footer.length + 30;
+  while (shown > 1 && size(shown) > MESSAGE_MAX) shown--;
+  const title = `Top ${shown} deals`;
+
+  const chunks = [];
+  let cur = '';
+  for (const b of blocks.slice(0, shown)) {
+    if (cur && cur.length + b.length + 1 > EMBED_DESC_MAX) { chunks.push(cur); cur = ''; }
+    cur += (cur ? '\n' : '') + b;
+  }
+  if (cur) chunks.push(cur);
+  if (!chunks.length) chunks.push('No deals right now.');
+
+  const embeds = chunks.map((text, i) => {
+    const e = new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
+    if (i === 0) e.setTitle(title);
+    if (i === chunks.length - 1) e.setFooter({ text: footer }).setTimestamp();
+    return e;
+  });
+  return { embeds, shown: Math.min(shown, top.length) };
 }
 
 /**
@@ -84,18 +109,19 @@ async function refreshTop(client, items) {
   const ch = await client.channels.fetch(board.channelId).catch(() => null);
   if (!ch || !ch.isTextBased()) return { ok: false, reason: 'channel-missing' };
 
-  const top = buildTop(items);
-  const embed = buildEmbed(top);
+  const all = buildTop(items);
+  const { embeds, shown } = buildEmbeds(all);
+  const top = all.slice(0, shown); // só as propostas que couberam (botões iguais às mostradas)
 
   if (board.messageId) {
     try {
       const msg = await ch.messages.fetch(board.messageId);
-      await msg.edit({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds: [embed], components: buttonRows(top) });
+      await msg.edit({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds, components: buttonRows(top) });
       saveBoard({ lastUpdate: Date.now(), lastCount: top.length });
       return { ok: true, count: top.length };
     } catch { /* mensagem apagada: cria outra */ }
   }
-  const sent = await ch.send({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds: [embed], components: buttonRows(top) });
+  const sent = await ch.send({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds, components: buttonRows(top) });
   saveBoard({ messageId: sent.id, lastUpdate: Date.now(), lastCount: top.length });
   return { ok: true, count: top.length };
 }

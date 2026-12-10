@@ -62,7 +62,7 @@ function proposals(it, cfg, { threshold, ceiling }) {
   return new Map(best ? [[String(it.id), best]] : []);
 }
 
-const render = (r) => proposalBlock(r, null, 40, { extras: true });
+const render = (r) => proposalBlock(r, null, 40);
 // hora dos dados que confirmam a oferta
 const checkedAt = (r) => (r.o.source === 'Bazaar' && r.it.bazAt) || r.it.at || Date.now();
 const embedFor = (r, text) => new EmbedBuilder()

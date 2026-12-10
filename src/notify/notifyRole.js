@@ -1,12 +1,10 @@
-// Role "Notified": escolha por reação (sempre / só durante o dia / desligar)
+// Role "Notified": escolha por menu de seleção (sempre / só durante o dia / desligar)
 // e um único loop que atualiza em lote quem escolheu "só durante o dia".
 const store = require("./notifyStore");
 const balanceStore = require("../balance/store");
 const torn = require("../balance/torn");
-const { reject, TORN_DISCORD_INVITE } = require("../balance/welcome");
-
-const CHOICES = { "✅": "always", "☀": "day", "🔕": "off" };
-const plain = (e) => (e || "").replace(/️/g, "");
+const { TORN_DISCORD_INVITE } = require("../balance/welcome");
+const { ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require("discord.js");
 
 const TICK_MS = 60_000;
 const BATCH = 5; // pedidos em paralelo; o discord.js trata do rate limit
@@ -27,18 +25,33 @@ async function setRole(guild, userId, roleId, on) {
   await (on ? guild.members.addRole(opts) : guild.members.removeRole(opts));
 }
 
-async function handleNotifyReaction(reaction, user) {
-  if (user.bot) return;
-  try {
-    if (reaction.partial) await reaction.fetch();
-    if (reaction.message.partial) await reaction.message.fetch();
-  } catch { return; }
+const SELECT_ID = "notified:select";
 
-  const cfg = await store.getConfigByMessage(reaction.message.id);
-  if (!cfg) return;
-  const choice = CHOICES[plain(reaction.emoji.name)];
-  if (!choice) return;
-  const guild = reaction.message.guild;
+// Menu de escolha (select menu) que fica anexado à mensagem do /notified.
+function buildSelectRow(cfg) {
+  return new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder()
+      .setCustomId(SELECT_ID)
+      .setPlaceholder("Choose your notification mode…")
+      .setMinValues(1).setMaxValues(1)
+      .addOptions(
+        { label: "Always", value: "always", emoji: "🟢", description: "Always have the Notified role" },
+        { label: "Sometimes", value: "day", emoji: "🟠", description: `${cfg.start}:00 to ${cfg.end}:00 (${cfg.timezone})` },
+        { label: "Never", value: "off", emoji: "🔴", description: "Remove the Notified role" }
+      )
+  );
+}
+
+async function handleNotifySelect(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const done = (text) => interaction.editReply({ content: text }).catch(() => {});
+
+  const cfg = await store.getConfigByMessage(interaction.message.id);
+  if (!cfg) return done("⚠️ This message is no longer active. Ask a moderator to post it again.");
+  const choice = interaction.values[0];
+  if (!["always", "day", "off"].includes(choice)) return;
+  const guild = interaction.guild;
+  const user = interaction.user;
 
   // Para ativar é preciso estar registado no Torn (desligar é sempre permitido).
   if (choice !== "off") {
@@ -48,10 +61,10 @@ async function handleNotifyReaction(reaction, user) {
       try { found = await torn.findByDiscordId(user.id); }
       catch (e) {
         console.error("[notify] Erro ao consultar o Torn:", e.message);
-        return reject(reaction, user, "⚠️ I couldn't check your Torn account right now. Please try again in a minute.");
+        return done("⚠️ I couldn't check your Torn account right now. Please try again in a minute.");
       }
       if (!found) {
-        return reject(reaction, user, `❌ You can't get this role yet: your Discord account isn't registered with Torn. Verify yourself in the official Torn Discord, then react again: ${TORN_DISCORD_INVITE}`);
+        return done(`❌ You can't get this role yet: your Discord account isn't registered with Torn. Verify yourself in the official Torn Discord, then choose again: ${TORN_DISCORD_INVITE}`);
       }
     }
   }
@@ -69,19 +82,12 @@ async function handleNotifyReaction(reaction, user) {
     });
   } catch (e) {
     console.error("[notify] Não consegui atualizar a role:", e.message);
-    return reject(reaction, user, "⚠️ I couldn't update your role. Please try again or ask a moderator.");
+    return done("⚠️ I couldn't update your role. Please try again or ask a moderator.");
   }
 
-  // Só fica marcada a escolha atual (assim pode voltar a escolher as outras).
-  for (const r of reaction.message.reactions.cache.values()) {
-    const name = plain(r.emoji.name);
-    if (CHOICES[name] && name !== plain(reaction.emoji.name)) await r.users.remove(user.id).catch(() => {});
-  }
-
-  const text = choice === "off" ? "🔕 You will no longer have the Notified role."
-    : choice === "always" ? "✅ You now have the Notified role at all times."
-    : `☀️ You'll have the Notified role from ${cfg.start}:00 to ${cfg.end}:00 (${cfg.timezone}).`;
-  await user.send(text).catch(() => {});
+  return done(choice === "off" ? "🔴 You will no longer be notified."
+    : choice === "always" ? "🟢 You now be notified at all times."
+    : `🟠 You'll be notified from ${cfg.start}:00 to ${cfg.end}:00 (${cfg.timezone}).`);
 }
 
 // Só trabalha quando muda de dia para noite (ou o contrário): uma consulta e um loop.
@@ -124,4 +130,4 @@ function startNotifyLoop(client) {
 
 function stopNotifyLoop() { stopped = true; if (timer) clearTimeout(timer); }
 
-module.exports = { handleNotifyReaction, startNotifyLoop, stopNotifyLoop, syncGuild, isDay };
+module.exports = { handleNotifySelect, buildSelectRow, SELECT_ID, startNotifyLoop, stopNotifyLoop, syncGuild, isDay };

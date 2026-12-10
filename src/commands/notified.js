@@ -1,6 +1,19 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, MessageFlags } = require("discord.js");
 const store = require("../notify/notifyStore");
+const { buildSelectRow } = require("../notify/notifyRole");
 const { requireModerator } = require("../permissions");
+
+const TIMEZONES = [
+  { name: "Portugal (Europe/Lisbon)", value: "Europe/Lisbon" },
+  { name: "UTC", value: "UTC" },
+  { name: "USA - Eastern (New York)", value: "America/New_York" },
+  { name: "USA - Central (Chicago)", value: "America/Chicago" },
+  { name: "USA - Mountain (Denver)", value: "America/Denver" },
+  { name: "USA - Arizona (Phoenix)", value: "America/Phoenix" },
+  { name: "USA - Pacific (Los Angeles)", value: "America/Los_Angeles" },
+  { name: "USA - Alaska (Anchorage)", value: "America/Anchorage" },
+  { name: "USA - Hawaii (Honolulu)", value: "Pacific/Honolulu" }
+];
 
 const hour = (o, name, desc) => o.setName(name).setDescription(desc).setMinValue(0).setMaxValue(23);
 
@@ -13,7 +26,7 @@ module.exports = {
     .addRoleOption((o) => o.setName("role").setDescription("The Notified role").setRequired(true))
     .addIntegerOption((o) => hour(o, "day_start", "Hour the day starts (default 8)"))
     .addIntegerOption((o) => hour(o, "day_end", "Hour the day ends (default 22)"))
-    .addStringOption((o) => o.setName("timezone").setDescription("Default Europe/Lisbon")),
+    .addStringOption((o) => o.setName("timezone").setDescription("Default Europe/Lisbon").addChoices(...TIMEZONES)),
 
   async execute(i) {
     if (!(await requireModerator(i))) return;
@@ -29,13 +42,16 @@ module.exports = {
     try { new Intl.DateTimeFormat("en-GB", { timeZone: timezone }); }
     catch { return i.editReply("Unknown timezone. Example: `Europe/Lisbon` or `UTC`."); }
     if (!role.editable) return i.editReply("I can't assign that role. Give me **Manage Roles** and put my role above it.");
-    if (!channel.permissionsFor(i.guild.members.me).has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.AddReactions, PermissionFlagsBits.EmbedLinks])) {
-      return i.editReply("I need Send Messages, Add Reactions and Embed Links in that channel.");
+    if (!channel.permissionsFor(i.guild.members.me).has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+      return i.editReply("I need Send Messages and Embed Links in that channel.");
     }
 
-    const msg = await channel.send({ embeds: [new EmbedBuilder().setTitle("🔔 Notified role").setDescription(
-      `React to choose:\n\n✅ Always have the role\n☀️ Only during the day (${start}:00 to ${end}:00, ${timezone})\n🔕 Remove the role\n\nYou must be verified in the official Torn Discord.`)] });
-    for (const e of ["✅", "☀️", "🔕"]) await msg.react(e);
+    const cfg = { start, end, timezone };
+    const msg = await channel.send({
+      embeds: [new EmbedBuilder().setTitle("🔔 Notified role").setDescription(
+        `Please select how would you like to be notified:\n\n\`\`🟢\`\` Always notified\n\`\`🟠\`\` Notified during day \`\`${start}:00 to ${end}:00\`\`\n\`\`🔴\`\` Never notified — remove the role\n\nYou can always change this later.`)],
+      components: [buildSelectRow(cfg)]
+    });
 
     await store.saveConfig(i.guildId, { channelId: channel.id, messageId: msg.id, roleId: role.id, start, end, timezone });
     return i.editReply(`Message posted in ${channel}.`);

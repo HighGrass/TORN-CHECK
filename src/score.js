@@ -1,5 +1,6 @@
 // Score = média ponderada de sub-scores 0-100:  Σ(sub_k · w_k) / Σ(w_k)
 const { analyzeListing } = require('./analysis');
+const { reference } = require('./pricing');
 
 const clamp01 = (x) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
 const ratio = (v, ideal) => (ideal > 0 ? clamp01((v ?? 0) / ideal) : 0);
@@ -72,7 +73,10 @@ const computeScore = (o, cfg, st) => explain(o, cfg, st).score;
 // Oferta (listing) + dados do item -> métricas usadas no score (inclui gap e walls)
 function enrich(item, listing, st) {
   const fee = (st.fee || 0) / 100;
-  const ref = item.avg;
+  // Uma só referência para TODAS as contas de lucro: o avg mais baixo das ofertas atuais
+  // (ou o Torn average se não houver ofertas suficientes). Assim Profit/unit, Net e ROI batem certo.
+  const r = reference(item, listing);
+  const ref = r.avg || 0;
   const qty = Number(listing.amount) || 0;
   const cost = listing.price * qty;
   const net = ref * qty * (1 - fee) - cost;
@@ -83,6 +87,10 @@ function enrich(item, listing, st) {
     investment: cost,
     profit: (ref - listing.price) * qty,
     net,
+    refAvg: r.avg,
+    refSource: r.source,
+    refLive: r.live,
+    unitNet: r.avg == null ? null : ref * (1 - fee) - listing.price, // lucro líquido por unidade
     roiPct: (ref * (1 - fee) / listing.price - 1) * 100,
     stability: item.stability,
     gapPct: item.gapPct ?? a.gapPct,
