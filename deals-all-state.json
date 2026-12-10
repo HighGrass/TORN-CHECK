@@ -1,0 +1,169 @@
+{
+  "channelId": "1580397975916650536",
+  "threshold": 55,
+  "ceiling": 69,
+  "interval": 60,
+  "max": 20,
+  "deals": {
+    "76": {
+      "itemId": 76,
+      "source": "Market",
+      "score": 62.22222222222223,
+      "messageId": "1580547012644831295",
+      "text": "**Snow Cannon**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=76)\n```\n/▰▰▰▰▰▰▱▱▱▱ 62/100\nBuy 1x (Market)           $1,449,999,999\nTotal price               $1,449,999,999\nAvg market                $1,700,000,001\nMarket                    $1,449,999,999\nBazaar                                 —\nReference                 $1,449,999,999\n\nNet profit        +$250,000,002 (+17.2%)\nGap                               141.4%\nWalls                                20%\n```",
+      "checkedAt": 1796914280934
+    },
+    "206": {
+      "itemId": 206,
+      "source": "Bazaar",
+      "score": 63.15437437247907,
+      "messageId": "1580556342719152140",
+      "text": "**Xanax**  ·  [open](https://www.torn.com/bazaar.php?userId=3017203&itemId=206&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 63/100\nBuy 39x (Bazaar)                $815,998\nTotal price                  $31,823,922\nAvg market                      $831,270\nMarket                          $859,500\nBazaar                          $815,518\nReference                       $815,518\n\nNet profit             +$595,608 (+1.9%)\nGap                                 0.0%\nWalls                                21%\n```",
+      "checkedAt": 1796914236313
+    },
+    "283": {
+      "itemId": 283,
+      "source": "Bazaar",
+      "score": 68.51477551153303,
+      "messageId": "1580546955572940832",
+      "text": "**Donator Pack**  ·  [open](https://www.torn.com/bazaar.php?userId=2107631&itemId=283&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 69/100\nBuy 45x (Bazaar)             $23,846,939\nTotal price               $1,073,112,255\nAvg market                   $24,640,939\nMarket                       $25,184,999\nBazaar                       $23,846,900\nReference                    $23,846,900\n\nNet profit          +$35,730,000 (+3.3%)\nGap                                 0.0%\nWalls                                48%\n```",
+      "checkedAt": 1796914269797
+    },
+    "367": {
+      "itemId": 367,
+      "source": "Bazaar",
+      "score": 66.7163028392689,
+      "messageId": "1580547647159275707",
+      "text": "**Feathery Hotel Coupon**  ·  [open](https://www.torn.com/bazaar.php?userId=3541099&itemId=367&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 74x (Bazaar)             $14,049,000\nTotal price               $1,039,626,000\nAvg market                   $14,058,214\nMarket                       $14,850,000\nBazaar                       $14,009,000\nReference                    $14,009,000\n\nNet profit             +$681,836 (+0.1%)\nGap                                 6.3%\nWalls                                75%\n```",
+      "checkedAt": 1796914271073
+    },
+    "428": {
+      "itemId": 428,
+      "source": "Bazaar",
+      "score": 67.08245166376236,
+      "messageId": "1580546963227549799",
+      "text": "**Casino Pass**  ·  [open](https://www.torn.com/bazaar.php?userId=4308185&itemId=428&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 44x (Bazaar)             $13,390,000\nTotal price                 $589,160,000\nAvg market                   $13,748,445\nMarket                       $13,890,000\nBazaar                       $13,098,000\nReference                    $13,098,000\n\nNet profit          +$15,771,580 (+2.7%)\nGap                                 0.1%\nWalls                                54%\n```",
+      "checkedAt": 1796914245303
+    },
+    "455": {
+      "itemId": 455,
+      "source": "Bazaar",
+      "score": 67.71043771043772,
+      "messageId": "1580546960623140876",
+      "text": "**Companion Script : Abdullah**  ·  [open](https://www.torn.com/bazaar.php?userId=190060&itemId=455&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 4x (Bazaar)              $11,527,639\nTotal price                  $46,110,556\nAvg market                   $14,245,000\nMarket                       $14,999,999\nBazaar                       $11,499,985\nReference                    $11,499,985\n\nNet profit         +$10,869,444 (+23.6%)\nGap                                25.8%\nWalls                                18%\n```",
+      "checkedAt": 1796914246582
+    },
+    "508": {
+      "itemId": 508,
+      "source": "Bazaar",
+      "score": 60.126881594053266,
+      "messageId": "1580555641158770723",
+      "text": "**Volt RS**  ·  [open](https://www.torn.com/bazaar.php?userId=2317510&itemId=508&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 60/100\nBuy 72x (Bazaar)                 $53,749\nTotal price                   $3,869,928\nAvg market                       $56,296\nMarket                           $63,359\nBazaar                           $53,749\nReference                        $53,749\n\nNet profit             +$183,384 (+4.7%)\nGap                                 0.2%\nWalls                                 9%\n```",
+      "checkedAt": 1796914247869
+    },
+    "553": {
+      "itemId": 553,
+      "source": "Bazaar",
+      "score": 60.42227580228995,
+      "messageId": "1580598269350776874",
+      "text": "**Can of Santa Shooters**  ·  [open](https://www.torn.com/bazaar.php?userId=3174176&itemId=553&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 60/100\nBuy 53x (Bazaar)              $1,378,000\nTotal price                  $73,034,000\nAvg market                    $1,384,730\nMarket                        $1,535,000\nBazaar                        $1,378,000\nReference                     $1,378,000\n\nNet profit             +$356,690 (+0.5%)\nGap                                11.5%\nWalls                                55%\n```",
+      "checkedAt": 1796914264596
+    },
+    "569": {
+      "itemId": 569,
+      "source": "Bazaar",
+      "score": 62.06999441490754,
+      "messageId": "1580547036846104628",
+      "text": "**Balaclava**  ·  [open](https://www.torn.com/bazaar.php?userId=4308185&itemId=569&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 62/100\nBuy 5x (Bazaar)              $15,051,333\nTotal price                  $75,256,665\nAvg market                   $15,979,993\nMarket                       $15,694,999\nBazaar                       $15,051,333\nReference                    $15,051,333\n\nNet profit           +$4,643,300 (+6.2%)\nGap                                11.6%\nWalls                                11%\n```",
+      "checkedAt": 1796914249123
+    },
+    "608": {
+      "itemId": 608,
+      "source": "Market",
+      "score": 68.29726533628974,
+      "messageId": "1580546956931895398",
+      "text": "**Santa Hat**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=608)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 27x (Market)              $2,050,000\nTotal price                  $55,350,000\nAvg market                    $2,199,998\nMarket                        $2,050,000\nBazaar                                 —\nReference                     $2,050,000\n\nNet profit           +$4,049,946 (+7.3%)\nGap                                16.5%\nWalls                                45%\n```",
+      "checkedAt": 1796914286561
+    },
+    "637": {
+      "itemId": 637,
+      "source": "Bazaar",
+      "score": 67.69744461279461,
+      "messageId": "1580546961977901068",
+      "text": "**Christmas Express**  ·  [open](https://www.torn.com/bazaar.php?userId=4267130&itemId=637&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 26x (Bazaar)                $275,000\nTotal price                   $7,150,000\nAvg market                      $291,171\nMarket                          $277,772\nBazaar                          $264,998\nReference                       $264,998\n\nNet profit             +$420,446 (+5.9%)\nGap                                33.5%\nWalls                                13%\n```",
+      "checkedAt": 1796914251749
+    },
+    "672": {
+      "itemId": 672,
+      "source": "Bazaar",
+      "score": 65.28511887846926,
+      "messageId": "1580546988120870913",
+      "text": "**Delta Pants**  ·  [open](https://www.torn.com/bazaar.php?userId=250698&itemId=672&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 65/100\nBuy 1x (Bazaar)             $340,000,000\nTotal price                 $340,000,000\nAvg market                  $392,749,701\nMarket                      $419,999,998\nBazaar                      $340,000,000\nReference                   $340,000,000\n\nNet profit         +$52,749,701 (+15.5%)\nGap                                 5.9%\nWalls                                 4%\n```",
+      "checkedAt": 1796914253020
+    },
+    "673": {
+      "itemId": 673,
+      "source": "Bazaar",
+      "score": 66.32216763344228,
+      "messageId": "1580546984555585568",
+      "text": "**Delta Boots**  ·  [open](https://www.torn.com/bazaar.php?userId=250698&itemId=673&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 66/100\nBuy 1x (Bazaar)             $340,000,000\nTotal price                 $340,000,000\nAvg market                  $374,333,333\nMarket                      $319,999,998\nBazaar                      $327,999,997\nReference                   $319,999,998\n\nNet profit         +$34,333,333 (+10.1%)\nGap                                11.6%\nWalls                                 8%\n```",
+      "checkedAt": 1796914254321
+    },
+    "733": {
+      "itemId": 733,
+      "source": "Bazaar",
+      "score": 62.806948057465256,
+      "messageId": "1580598267794952324",
+      "text": "**Blood Bag : A-**  ·  [open](https://www.torn.com/bazaar.php?userId=4538477&itemId=733&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 63/100\nBuy 322x (Bazaar)                $22,576\nTotal price                   $7,269,472\nAvg market                       $23,420\nMarket                           $23,400\nBazaar                           $22,576\nReference                        $22,576\n\nNet profit             +$271,768 (+3.7%)\nGap                                 3.1%\nWalls                                14%\n```",
+      "checkedAt": 1796914265922
+    },
+    "836": {
+      "itemId": 836,
+      "source": "Bazaar",
+      "score": 66.8342151675485,
+      "messageId": "1580547016755253330",
+      "text": "**Black Oxfords**  ·  [open](https://www.torn.com/bazaar.php?userId=2321305&itemId=836&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 3x (Bazaar)               $9,750,000\nTotal price                  $29,250,000\nAvg market                   $11,141,662\nMarket                       $12,489,999\nBazaar                        $9,750,000\nReference                     $9,750,000\n\nNet profit          +$4,174,986 (+14.3%)\nGap                                22.1%\nWalls                                19%\n```",
+      "checkedAt": 1796914255607
+    },
+    "962": {
+      "itemId": 962,
+      "source": "Market",
+      "score": 66.5993265993266,
+      "messageId": "1580546982940770378",
+      "text": "**Lingerie**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=962)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 6x (Market)               $3,500,000\nTotal price                  $21,000,000\nAvg market                    $4,399,970\nMarket                        $3,500,000\nBazaar                                 —\nReference                     $3,500,000\n\nNet profit          +$5,399,820 (+25.7%)\nGap                                71.3%\nWalls                                17%\n```",
+      "checkedAt": 1796914273428
+    },
+    "984": {
+      "itemId": 984,
+      "source": "Bazaar",
+      "score": 68.06428910595575,
+      "messageId": "1580546959146487858",
+      "text": "**Bottle of Moonshine**  ·  [open](https://www.torn.com/bazaar.php?userId=4308185&itemId=984&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 154x (Bazaar)               $819,000\nTotal price                 $126,126,000\nAvg market                      $826,946\nMarket                          $843,170\nBazaar                          $800,000\nReference                       $800,000\n\nNet profit           +$1,223,684 (+1.0%)\nGap                                 0.1%\nWalls                                97%\n```",
+      "checkedAt": 1796914273852
+    },
+    "994": {
+      "itemId": 994,
+      "source": "Market",
+      "score": 66.06060606060606,
+      "messageId": "1580547009973325998",
+      "text": "**Cocktail Ring**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=994)\n```\n/▰▰▰▰▰▰▰▱▱▱ 66/100\nBuy 14x (Market)              $1,900,000\nTotal price                  $26,600,000\nAvg market                    $2,099,495\nMarket                        $1,899,995\nBazaar                                 —\nReference                     $1,899,995\n\nNet profit          +$2,792,930 (+10.5%)\nGap                                21.0%\nWalls                                35%\n```",
+      "checkedAt": 1796914277744
+    },
+    "1155": {
+      "itemId": 1155,
+      "source": "Bazaar",
+      "score": 59.27164162913037,
+      "messageId": "1580546985834971147",
+      "text": "**PKM**  ·  [open](https://www.torn.com/bazaar.php?userId=3017203&itemId=1155&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 59/100\nBuy 1x (Bazaar)              $11,065,090\nTotal price                  $11,065,090\nAvg market                   $12,799,495\nMarket                       $12,799,495\nBazaar                       $11,025,000\nReference                    $11,025,000\n\nNet profit          +$1,734,405 (+15.7%)\nGap                                 1.8%\nWalls                                16%\n```",
+      "checkedAt": 1796914258222
+    },
+    "1350": {
+      "itemId": 1350,
+      "source": "Bazaar",
+      "score": 67.84239165035876,
+      "messageId": "1580548958072217682",
+      "text": "**Police Badge**  ·  [open](https://www.torn.com/bazaar.php?userId=2883672&itemId=1350&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 82x (Bazaar)                $232,000\nTotal price                  $19,024,000\nAvg market                      $237,836\nMarket                          $240,000\nBazaar                          $231,999\nReference                       $231,999\n\nNet profit             +$478,552 (+2.5%)\nGap                                 3.4%\nWalls                                26%\n```",
+      "checkedAt": 1796914259492
+    }
+  }
+}

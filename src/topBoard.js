@@ -39,7 +39,7 @@ function buttonRows(top) {
 }
 
 /** Um bloco por proposta. */
-function proposalBlock(r, i, width) {
+function proposalBlock(r, i, width, { extras = false } = {}) {
   const line = (label, value) => row(label, value, width);
   const { it, o } = r;
   const p = prices(it);
@@ -47,6 +47,7 @@ function proposalBlock(r, i, width) {
   return `**${i == null ? '' : `${i + 1}. `}${it.name}**` + (o.link ? `  ·  [open](${o.link})` : '') + '\n' + block([
     `/${bar(r.score)} ${r.score.toFixed(0)}/100`,
     line(`Buy ${o.qty}x (${o.source})`, money(o.price)),
+    ...(extras ? [line('Total price', money(o.investment)), line('Avg market', money(it.avg))] : []),
     line('Market', price(p.market)),
     line('Bazaar', price(p.bazaar)),
     line('Reference', money(p.ref)),

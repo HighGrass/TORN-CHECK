@@ -53,13 +53,13 @@ async function safeReply(interaction, content) {
   try {
     if (interaction.replied || interaction.deferred) await interaction.followUp(msg);
     else await interaction.reply(msg);
-  } catch {}
+  } catch { }
 }
 
 async function main() {
   const mongo = new MongoClient(process.env.MONGODB_URI, {
-    family: 4,
-    autoSelectFamily: false
+    serverSelectionTimeoutMS: 15000,
+    connectTimeoutMS: 15000
   });
   await mongo.connect();
   console.log("MongoDB connected.");
