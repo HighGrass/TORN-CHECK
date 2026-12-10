@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { Client, GatewayIntentBits, MessageFlags } = require("discord.js");
+const { Client, GatewayIntentBits, Partials, MessageFlags } = require("discord.js");
 const { MongoClient } = require("mongodb");
 
 const { startFetcher } = require("./src/dataSource");
@@ -14,6 +14,10 @@ const { handleButton } = require("./src/interactions");
 const { startDealsLoop, stopDealsLoop, clearDealsOnStartup } = require("./src/deals");
 const { getBoard, saveBoard } = require("./src/boardStore");
 const { clearChannelMessages } = require("./src/notificationCleanup");
+// ---- Sistema de saldo (pagamentos automáticos + perfil por reação) ----
+const balanceStore = require("./src/balance/store");
+const { startPaymentLoop, stopPaymentLoop } = require("./src/balance/payments");
+const { handleReactionAdd } = require("./src/balance/welcome");
 const boardCommands = [
   require("./src/commands/score"),
   require("./src/commands/top"),
@@ -71,6 +75,8 @@ async function main() {
     snapshots: db.collection("market_snapshots")
   };
 
+  await balanceStore.init(db);
+
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
 
@@ -81,12 +87,14 @@ async function main() {
   boardCommands.forEach(cmd => addCommand(commands, cmd));
 
   const client = new Client({
-    intents: [GatewayIntentBits.Guilds]
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessageReactions],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
   });
 
   let topInterval = null;
   client.once("clientReady", async () => {
     console.log(`Discord bot online as ${client.user.tag}`);
+    startPaymentLoop(client); // independente da limpeza dos canais abaixo
     let cleanupOk = true;
     try {
       // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
@@ -115,6 +123,9 @@ async function main() {
     topInterval = startTopLoop(client);
     startDealsLoop(client);
   });
+
+  client.on("messageReactionAdd", (reaction, user) =>
+    handleReactionAdd(reaction, user).catch(e => console.error("[balance] reaction:", e)));
 
   const baseHandler = createInteractionHandler({ commands, collections });
 
@@ -155,6 +166,7 @@ async function main() {
     console.log("Shutting down...");
     if (topInterval) clearInterval(topInterval);
     stopDealsLoop();
+    stopPaymentLoop();
     await client.destroy();
     await mongo.close();
     process.exit(0);

@@ -16,3 +16,12 @@ Score configurável (parâmetros do userscript Torn Market Checker) + canal Top 
 - Fórmula: média ponderada de sub-scores 0-100. É a abordagem esperada; o ficheiro do userscript foi truncado antes da função exata, confirma contra `scoreOf` se quiseres paridade total.
 - Critérios sem dados (stability, gapPct, wallPct, trend7) contam como 0: põe o peso a 0 até os calculares.
 - Config guardada em `score-config.json`; id da mensagem em `topboard-state.json`.
+
+## Sistema de saldo (balance)
+- `/welcome channel role [emoji] [text]` (mod): publica a mensagem de entrada. Quem reagir recebe a role e fica com perfil.
+- `/link torn_id`: liga o Discord ao Torn (verificado via Discord↔Torn). Pagamentos recebidos antes do link ficam em "unclaimed" e são creditados ao ligar.
+- `/balance [user]`: vê o saldo (ver o de outros: só mods).
+- `/balanceadmin add|remove|set|unlink|unclaimed` (mod).
+- Deteção: a cada `PAYMENT_POLL_SECONDS` (30) lê `user?selections=events` da conta dona da `TORN_API_KEY` e credita eventos "X sent you $N". Idempotente (id do evento).
+- `.env` opcional: `BALANCE_LOG_CHANNEL_ID`, `PAYMENT_POLL_SECONDS`.
+- Coleções Mongo: `balance_profiles`, `balance_payments`, `balance_ledger`, `balance_config`, `balance_state`.
