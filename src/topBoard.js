@@ -2,6 +2,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('
 const { computeScore, enrich } = require('./score');
 const { load } = require('./configStore');
 const { getBoard, saveBoard } = require('./boardStore');
+const ROLE_ID = '1580413255505940714';
 
 const { prices, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
 
@@ -88,12 +89,12 @@ async function refreshTop(client, items) {
   if (board.messageId) {
     try {
       const msg = await ch.messages.fetch(board.messageId);
-      await msg.edit({ embeds: [embed], components: buttonRows(top) });
+      await msg.edit({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds: [embed], components: buttonRows(top) });
       saveBoard({ lastUpdate: Date.now(), lastCount: top.length });
       return { ok: true, count: top.length };
     } catch { /* mensagem apagada: cria outra */ }
   }
-  const sent = await ch.send({ embeds: [embed], components: buttonRows(top) });
+  const sent = await ch.send({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds: [embed], components: buttonRows(top) });
   saveBoard({ messageId: sent.id, lastUpdate: Date.now(), lastCount: top.length });
   return { ok: true, count: top.length };
 }

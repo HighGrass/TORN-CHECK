@@ -6,6 +6,7 @@ const data = require('./dataSource');
 const { enrich, computeScore } = require('./score');
 const { proposalBlock } = require('./topBoard');
 const { load } = require('./configStore');
+const { clearChannelMessages } = require('./notificationCleanup');
 
 const FILE = path.join(process.cwd(), 'deals-state.json');
 const EMPTY = { channelId: '', threshold: 70, interval: 60, max: 25, deals: {} };
@@ -152,6 +153,27 @@ async function refreshTracked() {
   await data.refresh(ids(list), ids(list.filter((d) => d.source === 'Bazaar')));
 }
 
+
+/** Limpa o canal hot-deals no arranque e descarta os IDs das mensagens anteriores. */
+async function clearDealsOnStartup(client) {
+  return exclusive(async () => {
+    const state = getState();
+    if (!state.channelId) return 0;
+    const channel = await client.channels.fetch(state.channelId).catch(() => null);
+    if (!channel) {
+      console.warn('[deals] Canal hot-deals não encontrado; estado de mensagens reiniciado.');
+      state.deals = {};
+      saveState(state);
+      return 0;
+    }
+    const deleted = await clearChannelMessages(channel);
+    state.deals = {};
+    saveState(state);
+    console.log(`[deals] ${deleted} mensagem(ns) apagada(s) no arranque.`);
+    return deleted;
+  });
+}
+
 let timer = null;
 let stopped = false;
 function startDealsLoop(client) {
@@ -180,4 +202,4 @@ const configure = (client, patch) => exclusive(async () => {
   return state;
 });
 
-module.exports = { refreshTracked, startDealsLoop, stopDealsLoop, configure, getState, cycle };
+module.exports = { refreshTracked, startDealsLoop, stopDealsLoop, configure, getState, cycle, clearDealsOnStartup };

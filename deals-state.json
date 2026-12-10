@@ -4,75 +4,75 @@
   "interval": 60,
   "max": 10,
   "deals": {
-    "283|Bazaar|MBS [1895784]|23980000": {
-      "itemId": 283,
-      "source": "Bazaar",
-      "messageId": "1580405278610821121",
-      "text": "**Donator Pack**  ·  [open](https://www.torn.com/bazaar.php?userId=1895784&itemId=283&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 73/100\nBuy 152x (Bazaar)            $23,980,000\nMarket                       $25,100,000\nBazaar                       $23,850,000\nReference                    $23,850,000\n\nNet profit         +$100,462,728 (+2.8%)\nGap                                 5.4%\nWalls                                49%\n```",
-      "checkedAt": 1796870891023
-    },
-    "984|Bazaar|SirIcyDragon [3407522]|823900": {
-      "itemId": 984,
-      "source": "Bazaar",
-      "messageId": "1580407013366697985",
-      "text": "**Bottle of Moonshine**  ·  [open](https://www.torn.com/bazaar.php?userId=3407522&itemId=984&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 69/100\nBuy 698x (Bazaar)               $823,900\nMarket                          $865,000\nBazaar                          $820,000\nReference                       $820,000\n\nNet profit           +$2,126,108 (+0.4%)\nGap                                 5.3%\nWalls                                61%\n```",
-      "checkedAt": 1796870900702
-    },
-    "984|Bazaar|MBS [1895784]|824000": {
-      "itemId": 984,
-      "source": "Bazaar",
-      "messageId": "1580407017254953006",
-      "text": "**Bottle of Moonshine**  ·  [open](https://www.torn.com/bazaar.php?userId=1895784&itemId=984&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 66/100\nBuy 189x (Bazaar)               $824,000\nMarket                          $865,000\nBazaar                          $820,000\nReference                       $820,000\n\nNet profit             +$556,794 (+0.4%)\nGap                                 5.3%\nWalls                                61%\n```",
-      "checkedAt": 1796870900702
-    },
-    "1039|Bazaar|JourneyMann [3683920]|922500": {
-      "itemId": 1039,
-      "source": "Bazaar",
-      "messageId": "1580407021050662962",
-      "text": "**Bag of Humbugs**  ·  [open](https://www.torn.com/bazaar.php?userId=3683920&itemId=1039&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 72/100\nBuy 173x (Bazaar)               $922,500\nMarket                          $985,000\nBazaar                          $922,500\nReference                       $922,500\n\nNet profit           +$2,637,904 (+1.7%)\nGap                                 8.4%\nWalls                                41%\n```",
-      "checkedAt": 1796870893797
-    },
-    "637|Bazaar|Ranelio [4267130]|275000": {
-      "itemId": 637,
-      "source": "Bazaar",
-      "messageId": "1580407576464461855",
-      "text": "**Christmas Express**  ·  [open](https://www.torn.com/bazaar.php?userId=4267130&itemId=637&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 26x (Bazaar)                $275,000\nMarket                          $291,192\nBazaar                          $264,998\nReference                       $264,998\n\nNet profit             +$420,446 (+5.9%)\nGap                                33.5%\nWalls                                14%\n```",
-      "checkedAt": 1796870895167
-    },
-    "1350|Bazaar|CendanN [2883672]|232000": {
-      "itemId": 1350,
-      "source": "Bazaar",
-      "messageId": "1580407578792562721",
-      "text": "**Police Badge**  ·  [open](https://www.torn.com/bazaar.php?userId=2883672&itemId=1350&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 82x (Bazaar)                $232,000\nMarket                          $240,000\nBazaar                          $231,999\nReference                       $231,999\n\nNet profit             +$478,552 (+2.5%)\nGap                                 3.4%\nWalls                                25%\n```",
-      "checkedAt": 1796870896529
-    },
-    "742|Bazaar|Mactastys [1694752]|148000": {
-      "itemId": 742,
-      "source": "Bazaar",
-      "messageId": "1580407847441928267",
-      "text": "**Molotov Cocktail**  ·  [open](https://www.torn.com/bazaar.php?userId=1694752&itemId=742&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 73/100\nBuy 984x (Bazaar)               $148,000\nMarket                          $150,000\nBazaar                          $140,000\nReference                       $140,000\n\nNet profit           +$1,355,952 (+0.9%)\nGap                                11.5%\nWalls                                36%\n```",
-      "checkedAt": 1796870897944
-    },
-    "414|Market||60000": {
-      "itemId": 414,
-      "source": "Market",
-      "messageId": "1580408401802960978",
-      "text": "**Proda Sunglasses**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=414)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 40x (Market)                 $60,000\nMarket                           $59,999\nBazaar                           $64,850\nReference                        $59,999\n\nNet profit             +$195,600 (+8.1%)\nGap                                16.7%\nWalls                                 0%\n```",
-      "checkedAt": 1796870908347
-    },
     "459|Bazaar|Bradstone [3221871]|399999999": {
       "itemId": 459,
       "source": "Bazaar",
-      "messageId": "1580411936200335361",
+      "messageId": "1580418767630897163",
       "text": "**Egyptian Amulet**  ·  [open](https://www.torn.com/bazaar.php?userId=3221871&itemId=459&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 70/100\nBuy 1x (Bazaar)             $399,999,999\nMarket                      $690,000,000\nBazaar                      $399,999,999\nReference                   $399,999,999\n\nNet profit        +$100,000,001 (+25.0%)\nGap                                25.0%\nWalls                                 7%\n```",
-      "checkedAt": 1796870901973
+      "checkedAt": 1796872870816
+    },
+    "336|Bazaar|Magic [2471842]|499999999": {
+      "itemId": 336,
+      "source": "Bazaar",
+      "messageId": "1580418774723600436",
+      "text": "**Cesium-137**  ·  [open](https://www.torn.com/bazaar.php?userId=2471842&itemId=336&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 1x (Bazaar)             $499,999,999\nMarket                      $549,000,000\nBazaar                      $499,999,999\nReference                   $499,999,999\n\nNet profit          +$48,999,999 (+9.8%)\nGap                                 9.8%\nWalls                                 4%\n```",
+      "checkedAt": 1796872879632
+    },
+    "283|Bazaar|MBS [1895784]|23980000": {
+      "itemId": 283,
+      "source": "Bazaar",
+      "messageId": "1580419070178631782",
+      "text": "**Donator Pack**  ·  [open](https://www.torn.com/bazaar.php?userId=1895784&itemId=283&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 71/100\nBuy 151x (Bazaar)            $23,980,000\nMarket                       $25,150,000\nBazaar                       $23,850,000\nReference                    $23,850,000\n\nNet profit          +$99,801,789 (+2.8%)\nGap                                 2.2%\nWalls                                60%\n```",
+      "checkedAt": 1796872873327
     },
     "283|Bazaar|office_kitty [593790]|24513363": {
       "itemId": 283,
       "source": "Bazaar",
-      "messageId": "1580414400186294434",
-      "text": "**Donator Pack**  ·  [open](https://www.torn.com/bazaar.php?userId=593790&itemId=283&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 71/100\nBuy 113x (Bazaar)            $24,513,363\nMarket                       $25,100,000\nBazaar                       $23,850,000\nReference                    $23,850,000\n\nNet profit          +$14,416,088 (+0.5%)\nGap                                 8.1%\nWalls                                55%\n```",
-      "checkedAt": 1796870891023
+      "messageId": "1580419078420435087",
+      "text": "**Donator Pack**  ·  [open](https://www.torn.com/bazaar.php?userId=593790&itemId=283&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 71/100\nBuy 272x (Bazaar)            $24,513,363\nMarket                       $25,150,000\nBazaar                       $23,850,000\nReference                    $23,850,000\n\nNet profit          +$34,700,672 (+0.5%)\nGap                                 8.1%\nWalls                                66%\n```",
+      "checkedAt": 1796872873327
+    },
+    "421|Bazaar|Clouds [2982905]|10169990": {
+      "itemId": 421,
+      "source": "Bazaar",
+      "messageId": "1580419397556772905",
+      "text": "**Large Suitcase**  ·  [open](https://www.torn.com/bazaar.php?userId=2982905&itemId=421&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 72/100\nBuy 78x (Bazaar)             $10,169,990\nMarket                       $10,718,992\nBazaar                       $10,169,989\nReference                    $10,169,989\n\nNet profit          +$18,984,342 (+2.4%)\nGap                                 5.5%\nWalls                                65%\n```",
+      "checkedAt": 1796872874556
+    },
+    "836|Bazaar|Rochella [4213907]|9750000": {
+      "itemId": 836,
+      "source": "Bazaar",
+      "messageId": "1580419399117176843",
+      "text": "**Black Oxfords**  ·  [open](https://www.torn.com/bazaar.php?userId=4213907&itemId=836&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 70/100\nBuy 1x (Bazaar)               $9,750,000\nMarket                       $12,485,995\nBazaar                        $9,749,998\nReference                     $9,749,998\n\nNet profit          +$1,391,662 (+14.3%)\nGap                                21.0%\nWalls                                 9%\n```",
+      "checkedAt": 1796872875792
+    },
+    "455|Bazaar|FrugalWhorz [3897823]|12199999": {
+      "itemId": 455,
+      "source": "Bazaar",
+      "messageId": "1580419405467357268",
+      "text": "**Companion Script : Abdullah**  ·  [open](https://www.torn.com/bazaar.php?userId=3897823&itemId=455&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 69/100\nBuy 3x (Bazaar)              $12,199,999\nMarket                       $14,500,000\nBazaar                       $11,500,000\nReference                    $11,500,000\n\nNet profit          +$6,135,003 (+16.8%)\nGap                                18.8%\nWalls                                13%\n```",
+      "checkedAt": 1796872877056
+    },
+    "455|Bazaar|AirQuotes [2302761]|12989446": {
+      "itemId": 455,
+      "source": "Bazaar",
+      "messageId": "1580419407576965123",
+      "text": "**Companion Script : Abdullah**  ·  [open](https://www.torn.com/bazaar.php?userId=2302761&itemId=455&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 68/100\nBuy 1x (Bazaar)              $12,989,446\nMarket                       $14,500,000\nBazaar                       $11,500,000\nReference                    $11,500,000\n\nNet profit           +$1,255,554 (+9.7%)\nGap                                11.6%\nWalls                                 3%\n```",
+      "checkedAt": 1796872877056
+    },
+    "962|Market||3500000": {
+      "itemId": 962,
+      "source": "Market",
+      "messageId": "1580419409413931051",
+      "text": "**Lingerie**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=962)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 7x (Market)               $3,500,000\nMarket                        $3,500,000\nBazaar                        $3,333,333\nReference                     $3,333,333\n\nNet profit          +$6,299,790 (+25.7%)\nGap                                57.1%\nWalls                                18%\n```",
+      "checkedAt": 1796872885229
+    },
+    "962|Bazaar|Uphill101 [4268064]|3333333": {
+      "itemId": 962,
+      "source": "Bazaar",
+      "messageId": "1580422759010275349",
+      "text": "**Lingerie**  ·  [open](https://www.torn.com/bazaar.php?userId=4268064&itemId=962&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 66/100\nBuy 1x (Bazaar)               $3,333,333\nMarket                        $3,500,000\nBazaar                        $3,333,333\nReference                     $3,333,333\n\nNet profit          +$1,066,637 (+32.0%)\nGap                                 5.0%\nWalls                                 3%\n```",
+      "checkedAt": 1796872880779
     }
   }
 }

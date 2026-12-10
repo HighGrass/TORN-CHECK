@@ -11,7 +11,9 @@ const deployCommands = require("./src/handlers/deployCommands");
 // ---- Sistema Top / Score / Item (ficheiros em src/) ----
 const { startTopLoop } = require("./src/scheduler");
 const { handleButton } = require("./src/interactions");
-const { startDealsLoop, stopDealsLoop } = require("./src/deals");
+const { startDealsLoop, stopDealsLoop, clearDealsOnStartup } = require("./src/deals");
+const { getBoard, saveBoard } = require("./src/boardStore");
+const { clearChannelMessages } = require("./src/notificationCleanup");
 const boardCommands = [
   require("./src/commands/score"),
   require("./src/commands/top"),
@@ -83,9 +85,33 @@ async function main() {
   });
 
   let topInterval = null;
-  client.once("clientReady", () => {
+  client.once("clientReady", async () => {
     console.log(`Discord bot online as ${client.user.tag}`);
-    // Atualiza o Top de 60 em 60 s (o canal escolhe-se com /top channel).
+    let cleanupOk = true;
+    try {
+      // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
+      const board = getBoard();
+      if (board.channelId) {
+        const channel = await client.channels.fetch(board.channelId).catch(() => null);
+        if (channel) {
+          const deleted = await clearChannelMessages(channel);
+          console.log(`[top10] ${deleted} mensagem(ns) apagada(s) no arranque.`);
+        } else {
+          console.warn("[top10] Canal configurado não encontrado.");
+        }
+        saveBoard({ messageId: "", lastUpdate: 0, lastCount: 0 });
+      }
+      await clearDealsOnStartup(client);
+    } catch (error) {
+      cleanupOk = false;
+      console.error("[notifications] Falha ao limpar canais no arranque:", error);
+    }
+
+    // Não publica notificações se a limpeza falhar: evita misturar mensagens antigas.
+    if (!cleanupOk) {
+      console.error("[notifications] Loops suspensos até a limpeza ser corrigida.");
+      return;
+    }
     topInterval = startTopLoop(client);
     startDealsLoop(client);
   });
