@@ -1,7 +1,7 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { computeScore, enrich } = require('./score');
 const { load } = require('./configStore');
-const { getBoard, saveBoard } = require('./boardStore');
+const topStore = require('./boardStore');
 const ROLE_ID = '1580413255505940714';
 
 const { prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
@@ -28,6 +28,20 @@ function buildTop(items) {
     .slice(0, Math.max(1, Math.min(10, Math.floor(topN) || 10))); // máx. 10: cabe numa só mensagem
 }
 
+/**
+ * Top N dos itens em alta (trend7 > 0), ordenado pela subida do preço.
+ * De cada item mostra a mesma melhor proposta que o Top usaria (lucro líquido > 0).
+ */
+function buildTrends(items) {
+  const cfg = load();
+  const { topN, minShowScore } = cfg.settings;
+  return (items || []).filter((it) => it.trend7 >= 0.05) // abaixo disto aparecia como 0.0%
+    .map((it) => bestProposal(it, cfg)).filter(Boolean)
+    .filter((r) => r.score >= minShowScore)
+    .sort((a, b) => b.it.trend7 - a.it.trend7 || b.score - a.score)
+    .slice(0, Math.max(1, Math.min(10, Math.floor(topN) || 10)));
+}
+
 /** Botões 1..N (5 por linha) que abrem o detalhe do score de cada proposta. */
 function buttonRows(top) {
   const rows = [];
@@ -39,13 +53,13 @@ function buttonRows(top) {
 }
 
 /** Um bloco por proposta. */
-function proposalBlock(r, i, width) {
+function proposalBlock(r, i, width, showTrend = false) {
   const line = (label, value) => row(label, value, width);
   const { it, o } = r;
   const p = prices(it, o);
   const u = unitProfit(o);
   return `**${i == null ? '' : `${i + 1}. `}${it.name}**` + (o.link ? `  ·  [open](${o.link})` : '') + '\n' + block([
-    `/${bar(r.score)} ${r.score.toFixed(0)}/100`,
+    `/${bar(r.score)} ${r.score.toFixed(0)}/100` + (showTrend ? ` · 7d ${sg(it.trend7)}` : ''),
     `Buy ${o.qty}x (${o.source})`,
     line('Offer price/unit', money(o.price)),
     line('Total price', money(o.investment)),
@@ -71,14 +85,14 @@ const EMBED_DESC_MAX = 4000, MESSAGE_MAX = 5800;
  * Se mesmo assim não couber tudo na mensagem, descarta as últimas propostas.
  * Devolve { embeds, shown } com shown = nº de propostas incluídas (os botões usam o mesmo nº).
  */
-function buildEmbeds(top) {
+function buildEmbeds(top, board) {
   const footer = 'Press a number for details · ! = above a wall';
-  const blocks = top.map((r, i) => proposalBlock(r, i, 40));
+  const blocks = top.map((r, i) => proposalBlock(r, i, 40, board.showTrend));
 
   let shown = blocks.length;
   const size = (n) => blocks.slice(0, n).reduce((t, b) => t + b.length + 1, 0) + footer.length + 30;
   while (shown > 1 && size(shown) > MESSAGE_MAX) shown--;
-  const title = `Top ${shown} deals`;
+  const title = board.title(shown);
 
   const chunks = [];
   let cur = '';
@@ -87,7 +101,7 @@ function buildEmbeds(top) {
     cur += (cur ? '\n' : '') + b;
   }
   if (cur) chunks.push(cur);
-  if (!chunks.length) chunks.push('No deals right now.');
+  if (!chunks.length) chunks.push(board.empty);
 
   const embeds = chunks.map((text, i) => {
     const e = new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
@@ -98,19 +112,31 @@ function buildEmbeds(top) {
   return { embeds, shown: Math.min(shown, top.length) };
 }
 
+// Cada canal: o seu estado, a seleção das propostas e os textos. Tudo o resto é partilhado.
+const BOARDS = {
+  top: { store: topStore, build: buildTop, title: (n) => `Top ${n} deals`, empty: 'No deals right now.' },
+  trends: {
+    store: topStore.trends, build: buildTrends, showTrend: true,
+    title: (n) => `Top ${n} trending deals`,
+    empty: 'No rising items with a profitable offer right now.\nTrends need at least 1 day of price history.',
+  },
+};
+
 /**
- * Atualiza (ou cria) a mensagem do Top no canal configurado com /top channel.
+ * Atualiza (ou cria) a mensagem no canal configurado com /top channel ou /trends channel.
  * Devolve { ok, reason?, count? }.
  */
-async function refreshTop(client, items) {
+async function refreshTop(client, items, name = 'top') {
+  const kind = BOARDS[name];
+  const { getBoard, saveBoard } = kind.store;
   const board = getBoard();
   if (!board.channelId) return { ok: false, reason: 'no-channel' };
 
   const ch = await client.channels.fetch(board.channelId).catch(() => null);
   if (!ch || !ch.isTextBased()) return { ok: false, reason: 'channel-missing' };
 
-  const all = buildTop(items);
-  const { embeds, shown } = buildEmbeds(all);
+  const all = kind.build(items);
+  const { embeds, shown } = buildEmbeds(all, kind);
   const top = all.slice(0, shown); // só as propostas que couberam (botões iguais às mostradas)
 
   if (board.messageId) {
@@ -127,7 +153,8 @@ async function refreshTop(client, items) {
 }
 
 /** Apaga a mensagem do Top (se existir) e, opcionalmente, desliga o canal. */
-async function clearBoard(client, unlink) {
+async function clearBoard(client, unlink, name = 'top') {
+  const { getBoard, saveBoard } = BOARDS[name].store;
   const b = getBoard();
   if (b.channelId && b.messageId) {
     const ch = await client.channels.fetch(b.channelId).catch(() => null);
@@ -136,4 +163,4 @@ async function clearBoard(client, unlink) {
   saveBoard(unlink ? { guildId: '', channelId: '', messageId: '', lastUpdate: 0, lastCount: 0 } : { messageId: '' });
 }
 
-module.exports = { proposalBlock, refreshTop, clearBoard, buildTop, bestProposal };
+module.exports = { proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS };

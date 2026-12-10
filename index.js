@@ -12,7 +12,7 @@ const deployCommands = require("./src/handlers/deployCommands");
 const { startTopLoop } = require("./src/scheduler");
 const { handleButton } = require("./src/interactions");
 const { startDealsLoop, stopDealsLoop, clearDealsOnStartup } = require("./src/deals");
-const { getBoard, saveBoard } = require("./src/boardStore");
+const { BOARDS } = require("./src/topBoard");
 const { clearChannelMessages } = require("./src/notificationCleanup");
 // ---- Sistema de saldo (pagamentos automáticos + perfil por reação) ----
 const balanceStore = require("./src/balance/store");
@@ -103,16 +103,17 @@ async function main() {
     let cleanupOk = true;
     try {
       // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
-      const board = getBoard();
-      if (board.channelId) {
+      for (const [name, { store }] of Object.entries(BOARDS)) {
+        const board = store.getBoard();
+        if (!board.channelId) continue;
         const channel = await client.channels.fetch(board.channelId).catch(() => null);
         if (channel) {
           const deleted = await clearChannelMessages(channel);
-          console.log(`[top10] ${deleted} mensagem(ns) apagada(s) no arranque.`);
+          console.log(`[${name}] ${deleted} mensagem(ns) apagada(s) no arranque.`);
         } else {
-          console.warn("[top10] Canal configurado não encontrado.");
+          console.warn(`[${name}] Canal configurado não encontrado.`);
         }
-        saveBoard({ messageId: "", lastUpdate: 0, lastCount: 0 });
+        store.saveBoard({ messageId: "", lastUpdate: 0, lastCount: 0 });
       }
       await clearDealsOnStartup(client);
     } catch (error) {

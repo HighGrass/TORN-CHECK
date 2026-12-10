@@ -1,0 +1,32 @@
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } = require("discord.js");
+const subs = require("../subscriptions/store");
+const { PLANS } = require("../subscriptions/plans");
+const { buildSelectRow, buildEmbed } = require("../subscriptions/ui");
+const { requireModerator } = require("../permissions");
+
+module.exports = {
+  data: new SlashCommandBuilder()
+    .setName("plans").setDescription("Post the message where players can buy plans")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .setDMPermission(false)
+    .addChannelOption((o) => o.setName("channel").setDescription("Plans channel").addChannelTypes(ChannelType.GuildText).setRequired(true)),
+
+  async execute(i) {
+    if (!(await requireModerator(i))) return;
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const channel = i.options.getChannel("channel", true);
+    for (const p of Object.values(PLANS)) {
+      const role = await i.guild.roles.fetch(p.roleId).catch(() => null);
+      if (!role) return i.editReply(`The ${p.name} role (${p.roleId}) doesn't exist in this server.`);
+      if (!role.editable) return i.editReply(`I can't assign the ${p.name} role. Give me **Manage Roles** and put my role above it.`);
+    }
+    if (!channel.permissionsFor(i.guild.members.me).has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+      return i.editReply("I need Send Messages and Embed Links in that channel.");
+    }
+
+    const msg = await channel.send({ embeds: [buildEmbed()], components: [buildSelectRow()] });
+    await subs.saveConfig(i.guildId, { channelId: channel.id, messageId: msg.id });
+    return i.editReply(`Message posted in ${channel}.`);
+  }
+};

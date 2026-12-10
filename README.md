@@ -25,3 +25,9 @@ Score configurável (parâmetros do userscript Torn Market Checker) + canal Top 
 - Deteção: a cada `PAYMENT_POLL_SECONDS` (30) lê `user?selections=events` da conta dona da `TORN_API_KEY` e credita eventos "X sent you $N". Idempotente (id do evento).
 - `.env` opcional: `BALANCE_LOG_CHANNEL_ID`, `PAYMENT_POLL_SECONDS`.
 - Coleções Mongo: `balance_profiles`, `balance_payments`, `balance_ledger`, `balance_config`, `balance_state`.
+
+
+## Canal Trends
+- `/trends channel|refresh|status|clear` (mod): Top 10 dos itens com o preço a subir (`trend7 > 0`), ordenados pela subida, cada um com a sua melhor proposta lucrativa.
+- Precisa de pelo menos 1 dia de histórico por item (`history.json`). `trend7` é o ritmo semanal: com menos de 7 dias de dados é extrapolado.
+- Usa `topN` e `minShowScore` do `/score`. Estado em `trends-state.json`.
