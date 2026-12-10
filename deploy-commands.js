@@ -1,18 +1,36 @@
+// Registo manual dos comandos: node src/deployCommands.js
+// Também pode ser importado: const deploy = require("./src/deployCommands");
 require("dotenv").config();
 
-const loadCommands = require("./src/commands");
-const deployCommands = require("./src/handlers/deployCommands");
+const loadCommands = require("./commands");
+const deployCommands = require("./handlers/deployCommands");
 
-const required = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID"];
+function collectCommands() {
+  const commands = loadCommands();
+  const boardCommands = [
+    require("./board/commands/score"),
+    require("./board/commands/top"),
+    require("./board/commands/item")
+  ];
 
-for (const name of required) {
-  if (!process.env[name]) {
-    console.error(`Missing environment variable: ${name}`);
-    process.exit(1);
+  for (const cmd of boardCommands) {
+    const name = cmd.data.name;
+    if (commands instanceof Map) {
+      if (!commands.has(name)) commands.set(name, cmd);
+    } else if (Array.isArray(commands)) {
+      if (!commands.some(c => c && c.data && c.data.name === name)) commands.push(cmd);
+    } else if (commands && typeof commands === "object") {
+      if (!commands[name]) commands[name] = cmd;
+    }
   }
+  return commands;
 }
 
-deployCommands(loadCommands()).catch(error => {
-  console.error("Command deployment failed:", error);
-  process.exit(1);
-});
+if (require.main === module) {
+  deployCommands(collectCommands()).catch(error => {
+    console.error("Deploy failed:", error);
+    process.exit(1);
+  });
+}
+
+module.exports = { collectCommands, deployCommands };
