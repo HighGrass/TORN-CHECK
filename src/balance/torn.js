@@ -37,25 +37,31 @@ async function getProfile(tornId) {
 }
 
 // Tenta resolver o jogador do Torn a partir do Discord ID (só funciona se verificado no Torn).
+// null = não registado. Outros erros (API em baixo, limite, chave) são lançados.
 async function findByDiscordId(discordId) {
   try {
     const p = await getProfile(discordId);
     return p.tornId ? p : null;
-  } catch { return null; }
+  } catch (e) {
+    if (e.code === 6) return null; // "Incorrect ID": Discord sem conta Torn associada
+    throw e;
+  }
 }
 
-// "<a href=...XID=123>Nome</a> sent you $5,000,000 with the message: ..." -> pagamento
+// "You were sent $5,000,000 from <a href=...XID=123>Nome</a> with the message: ..." -> pagamento
+// Ancorado no início: texto escrito pelo remetente na mensagem nunca conta como pagamento.
 function parseMoneyEvent(html) {
-  const text = html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
-  const m = text.match(/sent you \$([\d,]+)(?:\s+with the message:?\s*(.*))?$/is);
+  const clean = (h) => h.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  const m = clean(html).match(/^You were sent \$([\d,]+) from (.+?)(?: with the message:? ?(.*?))?\.?$/i);
   if (!m) return null;
-  const idm = html.match(/XID=(\d+)/i);
-  const namem = html.match(/<a[^>]*>(.*?)<\/a>/i);
+  // o link do remetente só é procurado antes da mensagem
+  const sender = html.split(/with the message/i)[0];
+  const idm = sender.match(/XID=(\d+)/i);
   return {
     tornId: idm ? Number(idm[1]) : null,
-    tornName: namem ? namem[1].trim() : null,
+    tornName: idm ? m[2].trim() : null,
     amount: Number(m[1].replace(/,/g, "")),
-    message: (m[2] || "").trim()
+    message: (m[3] || "").trim()
   };
 }
 

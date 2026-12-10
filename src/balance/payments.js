@@ -20,7 +20,7 @@ async function notify(client, p, result) {
   }
   if (result.status === "credited") {
     const user = await client.users.fetch(result.discordId).catch(() => null);
-    if (user) await user.send(`💰 We received your payment of **$${fmt(p.amount)}**. Your balance is now **$${fmt(result.balance)}**.`).catch(() => {});
+    if (user) await user.send(`Thank you for using **Torn Check**! **$${fmt(p.amount)}**. Your balance is now **$${fmt(result.balance)}**.`).catch(() => {});
   }
 }
 

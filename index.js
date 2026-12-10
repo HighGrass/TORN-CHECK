@@ -18,6 +18,9 @@ const { clearChannelMessages } = require("./src/notificationCleanup");
 const balanceStore = require("./src/balance/store");
 const { startPaymentLoop, stopPaymentLoop } = require("./src/balance/payments");
 const { handleReactionAdd } = require("./src/balance/welcome");
+// ---- Role Notified ----
+const notifyStore = require("./src/notify/notifyStore");
+const { handleNotifyReaction, startNotifyLoop, stopNotifyLoop } = require("./src/notify/notifyRole");
 const boardCommands = [
   require("./src/commands/score"),
   require("./src/commands/top"),
@@ -76,6 +79,7 @@ async function main() {
   };
 
   await balanceStore.init(db);
+  await notifyStore.init(db);
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
@@ -95,6 +99,7 @@ async function main() {
   client.once("clientReady", async () => {
     console.log(`Discord bot online as ${client.user.tag}`);
     startPaymentLoop(client); // independente da limpeza dos canais abaixo
+    startNotifyLoop(client);
     let cleanupOk = true;
     try {
       // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
@@ -126,6 +131,9 @@ async function main() {
 
   client.on("messageReactionAdd", (reaction, user) =>
     handleReactionAdd(reaction, user).catch(e => console.error("[balance] reaction:", e)));
+
+  client.on("messageReactionAdd", (reaction, user) =>
+    handleNotifyReaction(reaction, user).catch(e => console.error("[notify] reaction:", e)));
 
   const baseHandler = createInteractionHandler({ commands, collections });
 
@@ -167,6 +175,7 @@ async function main() {
     if (topInterval) clearInterval(topInterval);
     stopDealsLoop();
     stopPaymentLoop();
+    stopNotifyLoop();
     await client.destroy();
     await mongo.close();
     process.exit(0);

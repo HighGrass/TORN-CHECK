@@ -21,7 +21,7 @@ module.exports = {
     const role = i.options.getRole("role", true);
     const emoji = parseEmoji(i.options.getString("emoji"));
     const text = i.options.getString("text") ||
-      "React below to join the balance system. You'll get the member role and a balance profile. Then link your Torn account with `/link` and send money to the bot's Torn account to top up automatically.";
+      "Please verify you are a Human by reacting on the button below. \n**You must first be verified in the official [Torn Discord](https://discord.gg/yBwfZGuc4).**";
 
     const me = i.guild.members.me;
     if (!role.editable) return i.editReply("I can't assign that role. Give me **Manage Roles** and put my role above it.");
@@ -29,7 +29,7 @@ module.exports = {
       return i.editReply("I need Send Messages, Add Reactions and Embed Links in that channel.");
     }
 
-    const msg = await channel.send({ embeds: [new EmbedBuilder().setTitle("💰 Balance system").setDescription(`${text}\n\nReact with ${emoji.display} to register.`)] });
+    const msg = await channel.send({ embeds: [new EmbedBuilder().setTitle("Welcome to **Torn Check**!").setDescription(`${text}`)] });
     try { await msg.react(emoji.key.match(/^\d+$/) ? emoji.key : emoji.display); }
     catch { await msg.delete().catch(() => {}); return i.editReply("I couldn't use that emoji (custom emojis must be from this server)."); }
 
