@@ -31,3 +31,15 @@ Score configurável (parâmetros do userscript Torn Market Checker) + canal Top 
 - `/trends channel|refresh|status|clear` (mod): Top 10 dos itens com o preço a subir (`trend7 > 0`), ordenados pela subida, cada um com a sua melhor proposta lucrativa.
 - Precisa de pelo menos 1 dia de histórico por item (`history.json`). `trend7` é o ritmo semanal: com menos de 7 dias de dados é extrapolado.
 - Usa `topN` e `minShowScore` do `/score`. Estado em `trends-state.json`.
+
+
+## Velocidade
+Uma só variável no `.env` controla o ritmo (reiniciar depois de mudar):
+
+- `SPEED=100` (normal). `50` = metade, `25` = um quarto. Aceita 5 a 200.
+
+Afeta os pedidos ao Torn e aos bazaars, o Top, o Trends, os deals e a verificação de pagamentos.
+O limite do Torn nunca passa de 90 pedidos/min.
+
+Ajustes finos opcionais (valores base, antes do `SPEED`): `TORN_RPM` (70), `CYCLE_SECONDS` (60),
+`PAYMENT_POLL_SECONDS` (30), `BAZ_SAFETY` (50) e o `interval` de `/deals settings`.

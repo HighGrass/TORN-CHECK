@@ -131,29 +131,44 @@ async function syncItem(name, channel, state, id, item, cfg) {
   saveState(name, state);
 }
 
-async function cycle(client, name = 'top') {
+/**
+ * Recebe os itens um a um e guarda só os ids e scores das melhores propostas novas
+ * (no máximo `max`), nunca os itens completos.
+ */
+function collector(name, cfg, periodMs) {
+  const state = getState(name);
+  const tracked = new Set(Object.values(state.deals).map((d) => d.itemId));
+  // propostas novas, só em dados acabados de recolher
+  const freshMs = Math.max(120000, periodMs * 2);
+  const best = [];
+  return {
+    name,
+    best,
+    add(it) {
+      if (tracked.has(it.id) || Date.now() - it.at > freshMs) return;
+      const r = [...proposals(it, cfg, state).values()][0];
+      if (!r || !(r.score > 0)) return;
+      best.push({ id: it.id, score: r.score });
+      best.sort((a, b) => b.score - a.score);
+      if (best.length > state.max) best.length = state.max;
+    },
+  };
+}
+
+/** Atualiza o canal de um feed com o que o collector encontrou. */
+const publish = (client, { name, best }) => exclusive(async () => {
   const state = getState(name);
   if (!state.channelId) return;
   const channel = await client.channels.fetch(state.channelId).catch(() => null);
   if (!channel) return;
   const cfg = load();
 
-  // Só lê os dados já recolhidos: nenhum pedido às APIs.
   const tracked = [...new Set(Object.values(state.deals).map((d) => d.itemId))];
-
-  // propostas novas, só em dados acabados de recolher
-  const freshMs = Math.max(120, state.interval * 2) * 1000;
-  const recent = await data.getItems();
-  const found = recent
-    .filter((it) => !tracked.includes(it.id) && Date.now() - it.at <= freshMs)
-    .map((it) => ({ id: it.id, score: Math.max(0, ...[...proposals(it, cfg, state).values()].map((r) => r.score)) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.id);
-
-  const byId = new Map(recent.map((it) => [it.id, it]));
-  for (const id of new Set(tracked.concat(found))) await syncItem(name, channel, state, id, byId.get(id) || null, cfg);
-}
+  const ids = [...new Set(tracked.concat(best.map((x) => x.id)))];
+  const byId = new Map();
+  if (ids.length) await data.forEachItem((it) => byId.set(it.id, it), ids);
+  for (const id of ids) await syncItem(name, channel, state, id, byId.get(id) || null, cfg);
+});
 
 /** Antes de cada verificação, pede dados novos das ofertas publicadas (união de todos os feeds, sem repetir). */
 async function refreshTracked() {
@@ -187,26 +202,6 @@ async function clearDealsOnStartup(client) {
   });
 }
 
-let timer = null;
-let stopped = false;
-function startDealsLoop(client) {
-  stopped = false;
-  const tick = async () => {
-    await refreshTracked()
-      .then(() => exclusive(async () => {
-        for (const name of Object.keys(FEEDS)) {
-          await cycle(client, name).catch((e) => console.error(`[deals:${name}]`, e.message));
-        }
-      }))
-      .catch((e) => console.error('[deals]', e.message));
-    // um único ciclo para todos os feeds: usa o intervalo mais curto dos feeds ativos
-    const intervals = Object.keys(FEEDS).map(getState).filter((s) => s.channelId).map((s) => s.interval);
-    if (!stopped) timer = setTimeout(tick, Math.min(60, ...intervals) * 1000);
-  };
-  timer = setTimeout(tick, 5000);
-}
-function stopDealsLoop() { stopped = true; clearTimeout(timer); }
-
 /** Altera as opções de um feed (/deals). Mudar ou desligar o canal apaga as mensagens antigas. */
 const configure = (client, patch, name = 'top') => exclusive(async () => {
   const state = getState(name);
@@ -223,4 +218,4 @@ const configure = (client, patch, name = 'top') => exclusive(async () => {
   return state;
 });
 
-module.exports = { FEEDS: Object.keys(FEEDS), refreshTracked, startDealsLoop, stopDealsLoop, configure, getState, cycle, clearDealsOnStartup };
+module.exports = { FEEDS: Object.keys(FEEDS), refreshTracked, configure, getState, collector, publish, clearDealsOnStartup };

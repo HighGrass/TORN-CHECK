@@ -1,8 +1,9 @@
 // Poller: lê os eventos da conta do bot no Torn e credita automaticamente quem lhe enviou dinheiro.
 const store = require("./store");
 const torn = require("./torn");
+const { everyMs, num } = require("../settings");
 
-const POLL_MS = () => Math.max(15, Number(process.env.PAYMENT_POLL_SECONDS) || 30) * 1000;
+const POLL_MS = () => everyMs(num(process.env.PAYMENT_POLL_SECONDS, 30, 15, 3600));
 const fmt = (n) => Number(n).toLocaleString("en-US");
 let timer = null, stopped = false, running = false;
 

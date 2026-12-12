@@ -1,10 +1,11 @@
 // Limite partilhado por TODOS os pedidos à API do Torn (Top, coletor, deals, /item).
 // O Torn permite 100 pedidos/min por jogador, somando todas as chaves e ferramentas.
+const { tornRpm } = require('./settings');
 const PAUSE_MS = 45000; // pausa geral depois de um "Too many requests"
 let next = 0;
 let pausedUntil = 0;
 
-const interval = () => 60000 / Math.min(90, Math.max(10, Number(process.env.TORN_RPM) || 70));
+const interval = () => 60000 / tornRpm();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Espera pela próxima vaga antes de fazer um pedido. */

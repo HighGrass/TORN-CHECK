@@ -10,7 +10,7 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
   const REASONS = {
     'no-channel': `No channel set yet. Use \`/${name} channel\`.`,
     'channel-missing': 'The configured channel no longer exists or the bot cannot see it.',
-    'no-source': 'The data source is not connected yet (startTopLoop).',
+    'no-source': 'The data source is not connected yet (startCycle).',
     busy: 'An update is already running. Try again in a few seconds.',
   };
 

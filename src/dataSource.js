@@ -3,22 +3,20 @@
 // ITEM_IDS vazio ou all -> TODOS os itens transacionáveis do Torn (lista oficial, renovada a cada 24 h)
 // ITEM_IDS=1,2  -> só esses IDs   
 const history = require('./history');
+const settings = require('./settings');
 const { tornSlot, tornTooMany } = require('./tornLimit');
 
 const KEY = () => (process.env.TORN_API_KEY || '').trim();
 const RAW = () => String(process.env.ITEM_IDS || '').trim();
 const isAll = () => !RAW() || /^all$/i.test(RAW());
-const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) && v !== '' && v != null ? Math.min(hi, Math.max(lo, n)) : d; };
-const BATCH = () => Math.floor(num(process.env.TORN_BATCH, isAll() ? 60 : 40, 1, 80));  // pedidos Torn por ciclo (< 90/min)
+const { num } = settings;
 const MIN_VALUE = () => num(process.env.MIN_VALUE, 0, 0, Infinity);                      // ignora itens abaixo deste valor de mercado
 const MAX_AGE_MS = () => num(process.env.MAX_AGE_MIN, 45, 5, 1440) * 60000;              // dados mais velhos saem do Top
-const GAP_MS = 750;                                                                      // ~80 pedidos/min ao Torn
 const LIST_TTL_MS = 24 * 3600 * 1000;
 
 // ---- Bazaars (weav3r.dev) ----
 const BAZ_ON = () => !/^(0|false|no|off)$/i.test(String(process.env.BAZAAR == null ? '1' : process.env.BAZAAR).trim());
 const BAZ_LIMIT = () => Math.floor(num(process.env.BAZ_LIMIT, 10, 1, 100));              // ofertas por item
-const BAZ_SAFETY = () => num(process.env.BAZ_SAFETY, 50, 1, 100) / 100;                  // % do limite que usamos
 const BAZ_BLOCK_MS = () => num(process.env.BAZ_BLOCK_S, 120, 10, 900) * 1000;            // pausa após um 429
 const BAZ_MAX_LISTING_MIN = () => num(process.env.BAZ_MAX_LISTING_MIN, 0, 0, 100000);    // ignora ofertas mais velhas (0 = sem limite)
 const BAZ_MIN_RATIO = 0.5, BAZ_MAX_RATIO = 2;                                            // descarta preços absurdos vs. média (como no userscript)
@@ -28,11 +26,10 @@ const bazCeiling = () => {
   const reg = !!bazKey() && !bazKeyBad, l = BAZ_LIMIT();
   return l <= 10 ? (reg ? 120 : 60) : l <= 25 ? (reg ? 60 : 30) : (reg ? 30 : 15);
 };
-const bazMax = () => Math.max(1, Math.floor(bazCeiling() * BAZ_SAFETY()));               // pedidos/min
+const bazMax = () => Math.max(1, Math.floor(bazCeiling() * settings.bazaarShare()));               // pedidos/min
 
 const names = new Map();   // id -> nome
-const cache = new Map();    // id -> item do Item Market { ..., at }
-const bazCache = new Map(); // id -> { at, list }
+const fetchedAt = new Map(); // id -> hora da última recolha (os dados em si ficam só na BD)
 let cursor = 0;
 let list = { at: 0, ids: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -134,13 +131,12 @@ async function saveSnapshot(it) {
 
 // Um único documento por item: cada recolha substitui os dados anteriores.
 async function saveMarket(it) {
-  cache.set(it.id, it); names.set(it.id, it.name); history.record(it.id, it.avg);
+  fetchedAt.set(it.id, it.at); names.set(it.id, it.name); history.record(it.id, it.avg);
   await db.latest.updateOne({ itemId: it.id }, { $set: { market: it }, $unset: { snapAt: '' } }, { upsert: true });
   await saveSnapshot(it);
 }
 
 async function saveBazaar(id, entry) {
-  bazCache.set(id, entry);
   await db.latest.updateOne({ itemId: id }, { $set: { bazaar: entry } }, { upsert: true });
 }
 
@@ -152,8 +148,8 @@ let turn = 0;
 
 function prioritize(ids) {
   for (const id of ids) {
-    const c = cache.get(Number(id));
-    if (!c || Date.now() - c.at > 30000) priority.add(Number(id));
+    const at = fetchedAt.get(Number(id));
+    if (!at || Date.now() - at > 30000) priority.add(Number(id));
   }
 }
 
@@ -170,7 +166,10 @@ async function refresh(marketIds, bazaarIds, timeoutMs = 120000) {
   const since = Date.now() - 30000, end = Date.now() + timeoutMs;
   const wanted = BAZ_ON() ? bazaarIds : [];
   for (;;) {
-    const docs = await db.latest.find({ itemId: { $in: [...new Set([...marketIds, ...wanted])] } }).toArray();
+    const docs = await db.latest.find(
+      { itemId: { $in: [...new Set([...marketIds, ...wanted])] } },
+      { projection: { _id: 0, itemId: 1, 'market.at': 1, 'bazaar.at': 1 } },
+    ).toArray();
     const byId = new Map(docs.map((d) => [d.itemId, d]));
     const market = marketIds.filter((id) => !(byId.get(id)?.market?.at >= since));
     const bazaar = wanted.filter((id) => !(byId.get(id)?.bazaar?.at >= since));
@@ -186,7 +185,7 @@ async function marketStep(ids, key) {
   try {
     const it = await fetchItem(id, key);
     if (it.avg > 0) await saveMarket(it);
-    else { cache.delete(id); await db.latest.deleteOne({ itemId: id }); }
+    else { fetchedAt.delete(id); await db.latest.deleteOne({ itemId: id }); }
     status.processed++; status.lastItemName = it.name;
   } catch (e) {
     status.errors++;
@@ -202,7 +201,6 @@ async function marketLoop() {
       await marketStep(await getIds(key), key);
       await db.state.updateOne({ _id: 'collector' },
         { $set: { ...status, status: 'running', lastProgressAt: new Date() } }, { upsert: true });
-      await sleep(GAP_MS);
     } catch (e) {
       console.error('[data]', e.message);
       await sleep(30000);
@@ -236,11 +234,11 @@ async function bazLoop() {
 /** Carrega o que está na BD e arranca a recolha. */
 async function startFetcher(collections) {
   db = collections;
-  for (const doc of await db.latest.find().toArray()) {
-    if (doc.market) { cache.set(doc.itemId, doc.market); names.set(doc.itemId, doc.market.name); }
-    if (doc.bazaar) bazCache.set(doc.itemId, doc.bazaar);
+  const fields = { projection: { _id: 0, itemId: 1, 'market.name': 1, 'market.at': 1 } };
+  for await (const doc of db.latest.find({}, fields)) {
+    if (doc.market) { fetchedAt.set(doc.itemId, doc.market.at); names.set(doc.itemId, doc.market.name); }
   }
-  console.log(`[data] ${cache.size} items loaded from the database`);
+  console.log(`[data] ${fetchedAt.size} items found in the database`);
   marketLoop();
   if (BAZ_ON()) bazLoop();
 }
@@ -261,11 +259,17 @@ const fromDoc = (doc, now, maxAge) => {
   return Object.assign(decorate(withBazaar(doc.market, baz)), { bazAt: baz?.at });
 };
 
-/** Itens com dados recentes (para o Top e os deals, que não podem mostrar ofertas velhas). */
-async function getItems() {
+/**
+ * Percorre os itens com dados recentes, UM de cada vez, sem nunca ter a base de dados toda em memória.
+ * `ids` (opcional) limita a esses itens. Os deals e o Top não podem mostrar ofertas velhas.
+ */
+async function forEachItem(visit, ids) {
   const now = Date.now(), maxAge = MAX_AGE_MS();
-  const docs = await db.latest.find({ 'market.at': { $gte: now - maxAge } }).toArray();
-  return docs.map((doc) => fromDoc(doc, now, maxAge));
+  const query = { 'market.at': { $gte: now - maxAge } };
+  if (ids) query.itemId = { $in: ids };
+  for await (const doc of db.latest.find(query, { projection: { _id: 0 }, batchSize: 25 })) {
+    visit(fromDoc(doc, now, maxAge));
+  }
 }
 
 /** O último registo guardado de um item, mesmo antigo (it.at diz de quando é) — ou null. */
@@ -283,4 +287,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { startFetcher, refresh, prioritize, getItems, getItem, searchItems };
+module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, searchItems };

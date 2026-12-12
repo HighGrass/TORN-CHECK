@@ -1,12 +1,34 @@
-// Histórico leve do preço médio (1 amostra / 30 min, 14 dias) para calcular tendência e estabilidade.
+// Histórico leve do preço médio (1 amostra / 3 h, 8 dias) para calcular tendência e estabilidade.
 const fs = require('fs');
 const path = require('path');
 const FILE = path.join(process.cwd(), 'history.json');
 const DAY = 86400000;
+const SAMPLE_MS = 3 * 3600000;
+const KEEP_MS = 8 * DAY;
 
-let H = {};
-try { H = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch { H = {}; }
+// Lê o ficheiro item a item e reduz logo cada série: um ficheiro antigo e grande
+// (amostras de 30 em 30 min) nunca fica inteiro em memória como objetos.
+const H = {};
 let dirty = false;
+
+function load() {
+  let text;
+  try { text = fs.readFileSync(FILE, 'utf8'); } catch { return; }
+  const series = /"(\d+)":(\[(?:\[[^\[\]]*\],?)*\])/g;
+  for (let m; (m = series.exec(text));) {
+    let all;
+    try { all = JSON.parse(m[2]); } catch { continue; }
+    let last = 0;
+    H[m[1]] = all.filter(([t]) => {
+      if (Date.now() - t > KEEP_MS || t - last < SAMPLE_MS) return false;
+      last = t;
+      return true;
+    });
+    if (H[m[1]].length !== all.length) dirty = true;
+  }
+}
+load();
+
 function flush() { if (!dirty) return; try { fs.writeFileSync(FILE, JSON.stringify(H)); dirty = false; } catch { } }
 setInterval(flush, 5 * 60000).unref();
 process.on('exit', flush);
@@ -15,9 +37,9 @@ process.on('SIGINT', () => { flush(); process.exit(0); });
 function record(id, avg) {
   if (!(avg > 0)) return;
   const a = H[id] || (H[id] = []), now = Date.now();
-  if (!a.length || now - a[a.length - 1][0] >= 30 * 60000) {
+  if (!a.length || now - a[a.length - 1][0] >= SAMPLE_MS) {
     a.push([now, avg]);
-    const cut = now - 14 * DAY;
+    const cut = now - KEEP_MS;
     while (a.length && a[0][0] < cut) a.shift();
     dirty = true;
   }

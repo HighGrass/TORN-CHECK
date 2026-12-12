@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { Client, GatewayIntentBits, Partials, MessageFlags } = require("discord.js");
+const { Client, GatewayIntentBits, Partials, MessageFlags, Options } = require("discord.js");
 const { MongoClient } = require("mongodb");
 
 const { startFetcher } = require("./src/dataSource");
@@ -9,9 +9,9 @@ const createInteractionHandler = require("./src/handlers/interactionCreate");
 const deployCommands = require("./src/handlers/deployCommands");
 
 // ---- Sistema Top / Score / Item (ficheiros em src/) ----
-const { startTopLoop } = require("./src/scheduler");
+const { startCycle, stopCycle } = require("./src/scheduler");
 const { handleButton } = require("./src/interactions");
-const { startDealsLoop, stopDealsLoop, clearDealsOnStartup } = require("./src/deals");
+const { clearDealsOnStartup } = require("./src/deals");
 const { BOARDS } = require("./src/topBoard");
 const { clearChannelMessages } = require("./src/notificationCleanup");
 // ---- Sistema de saldo (pagamentos automáticos + perfil por reação) ----
@@ -66,7 +66,8 @@ async function safeReply(interaction, content) {
 async function main() {
   const mongo = new MongoClient(process.env.MONGODB_URI, {
     serverSelectionTimeoutMS: 15000,
-    connectTimeoutMS: 15000
+    connectTimeoutMS: 15000,
+    maxPoolSize: 5
   });
   await mongo.connect();
   console.log("MongoDB connected.");
@@ -92,10 +93,11 @@ async function main() {
 
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessageReactions],
-    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction],
+    // O bot não precisa de guardar mensagens antigas em memória
+    makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 10 })
   });
 
-  let topInterval = null;
   client.once("clientReady", async () => {
     console.log(`Discord bot online as ${client.user.tag}`);
     startPaymentLoop(client); // independente da limpeza dos canais abaixo
@@ -126,8 +128,7 @@ async function main() {
       console.error("[notifications] Loops suspensos até a limpeza ser corrigida.");
       return;
     }
-    topInterval = startTopLoop(client);
-    startDealsLoop(client);
+    startCycle(client);
   });
 
   client.on("messageReactionAdd", (reaction, user) =>
@@ -174,8 +175,7 @@ async function main() {
     shuttingDown = true;
 
     console.log("Shutting down...");
-    if (topInterval) clearInterval(topInterval);
-    stopDealsLoop();
+    stopCycle();
     stopPaymentLoop();
     stopNotifyLoop();
     await client.destroy();

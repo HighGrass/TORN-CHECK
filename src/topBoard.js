@@ -19,8 +19,7 @@ function bestProposal(it, cfg, includeLosses = false) {
 }
 
 /** Calcula o Top N: no máximo UMA proposta por item (a melhor). */
-function buildTop(items) {
-  const cfg = load();
+function buildTop(items, cfg = load()) {
   const { topN, minShowScore } = cfg.settings;
   return (items || []).map((it) => bestProposal(it, cfg)).filter(Boolean)
     .filter((r) => r.score >= minShowScore)
@@ -32,8 +31,7 @@ function buildTop(items) {
  * Top N dos itens em alta (trend7 > 0), ordenado pela subida do preço.
  * De cada item mostra a mesma melhor proposta que o Top usaria (lucro líquido > 0).
  */
-function buildTrends(items) {
-  const cfg = load();
+function buildTrends(items, cfg = load()) {
   const { topN, minShowScore } = cfg.settings;
   return (items || []).filter((it) => it.trend7 >= 0.05) // abaixo disto aparecia como 0.0%
     .map((it) => bestProposal(it, cfg)).filter(Boolean)
