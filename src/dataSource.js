@@ -3,6 +3,7 @@
 // ITEM_IDS vazio ou all -> TODOS os itens transacionáveis do Torn (lista oficial, renovada a cada 24 h)
 // ITEM_IDS=1,2  -> só esses IDs   
 const history = require('./history');
+const { centerOf } = require('./pricing');
 const { getItemHistory } = require('./queries');
 const settings = require('./settings');
 const { tornSlot, tornTooMany } = require('./tornLimit');
@@ -20,7 +21,10 @@ const BAZ_ON = () => !/^(0|false|no|off)$/i.test(String(process.env.BAZAAR == nu
 const BAZ_LIMIT = () => Math.floor(num(process.env.BAZ_LIMIT, 10, 1, 100));              // ofertas por item
 const BAZ_BLOCK_MS = () => num(process.env.BAZ_BLOCK_S, 120, 10, 900) * 1000;            // pausa após um 429
 const BAZ_MAX_LISTING_MIN = () => num(process.env.BAZ_MAX_LISTING_MIN, 0, 0, 100000);    // ignora ofertas mais velhas (0 = sem limite)
-const BAZ_MIN_RATIO = 0.5, BAZ_MAX_RATIO = 2;                                            // descarta preços absurdos vs. média (como no userscript)
+// Só descarta preços absurdos (erros de digitação) face ao preço atual do mercado. Os limites são largos de propósito:
+// as ofertas de bazaar muito abaixo do mercado são exatamente as que dão dinheiro.
+const BAZ_MIN_RATIO = () => num(process.env.BAZ_MIN_RATIO, 0.25, 0.01, 1);
+const BAZ_MAX_RATIO = () => num(process.env.BAZ_MAX_RATIO, 3, 1, 100);
 const bazKey = () => (process.env.WEAV3R_KEY || '').trim();
 let bazKeyBad = false, bazBlockUntil = 0, bazCursor = 0;
 const bazCeiling = () => {
@@ -247,7 +251,10 @@ async function startFetcher(collections) {
 // junta as ofertas de bazaar (com preço plausível) às do Item Market
 function withBazaar(it, b) {
   if (!b) return it;
-  const now = Date.now(), lo = it.avg * BAZ_MIN_RATIO, hi = it.avg * BAZ_MAX_RATIO, ml = BAZ_MAX_LISTING_MIN();
+  // Âncora = preço real do Item Market agora. O Torn average pode estar atrasado (se o preço mudou, os
+  // bazaars deixavam de passar o filtro e desapareciam todos); só é usado se o Market tiver poucas ofertas.
+  const anchor = centerOf(it.listings) || it.avg;
+  const now = Date.now(), lo = anchor * BAZ_MIN_RATIO(), hi = anchor * BAZ_MAX_RATIO(), ml = BAZ_MAX_LISTING_MIN();
   const extra = b.list.filter((l) => l.price >= lo && l.price <= hi && (!ml || !l.seen || (now / 1000 - l.seen) / 60 <= ml));
   return extra.length ? Object.assign({}, it, { listings: it.listings.concat(extra).sort((a, c) => a.price - c.price) }) : it;
 }
@@ -291,4 +298,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems };
+module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };

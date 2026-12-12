@@ -29,9 +29,29 @@ const avgText = (avg, have) => (avg != null ? money(avg) : have > 0 ? `— (${ha
  */
 function unitProfit(o) {
   if (o.refAvg == null || o.unitNet == null) return null;
-  return { source: o.refSource, avg: o.refAvg, diff: o.unitNet, pct: o.roiPct };
+  return { source: o.refSource, avg: o.refAvg, diff: o.unitNet, pct: o.roiPct, mode: o.refMode, capped: o.refCapped };
 }
-const refLabel = (u, short) => (!u ? 'Lowest avg' : u.source === 'Torn' ? 'Torn average (ref)' : short ? `Lowest (${u.source})` : `Lowest avg (${u.source})`);
+const refLabel = (u, short) => {
+  if (!u) return 'Resale price';
+  if (u.source === 'Torn') return 'Torn average (ref)';
+  if (u.mode === 'lowest') return short ? `Lowest (${u.source})` : `Lowest avg (${u.source})`;
+  return `Resale ref (${u.source}${u.capped ? ', capped' : ''})`;
+};
+
+/** Mostra de onde vêm os avgs (quantas ofertas, intervalo, erros de preço ignorados), para se poder verificar. */
+function basisLines(p, u) {
+  const part = (name, info) => {
+    if (info.used.length) {
+      return [`${name}: ${info.used.length} of ${info.have} listings`, `  ${money(info.lo)} – ${money(info.hi)}`]
+        .concat(info.dropped ? [`  ${info.dropped} price outlier${info.dropped > 1 ? 's' : ''} ignored`] : []);
+    }
+    return [`${name}: ${info.have ? `only ${info.have} listing${info.have > 1 ? 's' : ''}, not enough` : 'no listings'}`];
+  };
+  const lines = [...part('Market', p.marketInfo), ...part('Bazaar', p.bazaarInfo)];
+  if (u && u.source === 'Mixed') lines.push(...part('Market + Bazaar', p.mixedInfo));
+  if (u && u.capped) lines.push(`Few listings: capped at Torn average x${(u.avg / (u.tornAvg || u.avg)).toFixed(2)}`);
+  return lines;
+}
 const unitText = (u) => (u ? `${signed(u.diff)} (${sg(u.pct)})` : '—');
 const arrow = (u) => (!u ? '' : u.diff > 0 ? '▲ ' : u.diff < 0 ? '▼ ' : '= ');
 
@@ -58,8 +78,10 @@ function buildDetail(r, cfg) {
       '',
       row('Market avg', avgText(p.marketAvg, p.marketHave)),
       row('Bazaar avg', avgText(p.bazaarAvg, p.bazaarHave)),
+      row('Torn average', money(it.avg)),
       row(refLabel(u, true), money(u?.avg)),
     ]),
+    section('AVG BASIS', basisLines(p, u && { ...u, tornAvg: it.avg })),
     section('PROFIT', [
       row('Profit', sg(o.roiPct)),
       row('Unit', signed(o.unitNet)),

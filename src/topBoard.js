@@ -68,6 +68,7 @@ function proposalBlock(r, i, width, showTrend = false, chart = null) {
     '',
     line('Market avg', avgText(p.marketAvg, p.marketHave)),
     line('Bazaar avg', avgText(p.bazaarAvg, p.bazaarHave)),
+    line('Torn average', money(it.avg)),
     line(refLabel(u, true), money(u?.avg)),
     '',
     line(`${arrow(u)}Profit/unit`, unitText(u)),
@@ -86,9 +87,12 @@ const fillIntro = (s, count) => String(s).replace(/\{count\}/gi, count);
 function introMessage(board, state, count) {
   const title = fillIntro(state.introTitle || board.intro.title, count).slice(0, 256);
   const text = fillIntro(state.introText || board.intro.text, count).slice(0, 4096);
+  const embed = new EmbedBuilder().setColor(0x2ecc71).setTitle(title).setDescription(text);
+  if (state.introImage) embed.setImage(state.introImage);
+  if (state.introThumb) embed.setThumbnail(state.introThumb);
   return {
     content: '', // limpa a menção se esta mensagem já foi uma proposta
-    embeds: [new EmbedBuilder().setColor(0x2ecc71).setTitle(title).setDescription(text)],
+    embeds: [embed],
     components: [],
   };
 }

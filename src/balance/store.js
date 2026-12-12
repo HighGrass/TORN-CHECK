@@ -147,6 +147,19 @@ async function debit(session, discordId, amount, type, note, ref) {
   return updated;
 }
 
+// Crédito atómico (códigos promocionais). Deve ser chamado dentro de atomically().
+// Devolve o perfil atualizado ou null se o perfil não existe.
+async function credit(session, discordId, amount, type, note, ref) {
+  const updated = await col.profiles.findOneAndUpdate(
+    { _id: discordId }, { $inc: { balance: amount } }, { returnDocument: "after", session }
+  );
+  if (!updated) return null;
+  await col.ledger.insertOne({ discordId, type, amount, balanceAfter: updated.balance, ref: ref || null, note, at: new Date() }, { session });
+  return updated;
+}
+
+const getDb = () => db;
+
 const listUnclaimed = (limit = 15) => col.payments.find({ status: { $in: ["unclaimed", "unidentified"] } }).sort({ timestamp: -1 }).limit(limit).toArray();
 const recentLedger = (discordId, limit = 5) => col.ledger.find({ discordId }).sort({ at: -1 }).limit(limit).toArray();
 
@@ -159,6 +172,6 @@ async function getCursor() { const d = await col.state.findOne({ _id: "payments"
 const setCursor = (cursor) => col.state.updateOne({ _id: "payments" }, { $set: { cursor } }, { upsert: true });
 
 module.exports = {
-  init, atomically, debit, getProfile, getProfileByTorn, ensureProfile, recordPayment, linkTorn, unlink, adjust,
+  init, atomically, debit, credit, getDb, getProfile, getProfileByTorn, ensureProfile, recordPayment, linkTorn, unlink, adjust,
   listUnclaimed, recentLedger, saveWelcome, getWelcomeByMessage, getCursor, setCursor
 };

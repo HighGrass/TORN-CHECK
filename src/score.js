@@ -90,6 +90,8 @@ function enrich(item, listing, st) {
     refAvg: r.avg,
     refSource: r.source,
     refLive: r.live,
+    refCapped: r.capped,
+    refMode: r.mode,
     unitNet: r.avg == null ? null : ref * (1 - fee) - listing.price, // lucro líquido por unidade
     roiPct: (ref * (1 - fee) / listing.price - 1) * 100,
     stability: item.stability,

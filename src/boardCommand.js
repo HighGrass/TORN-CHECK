@@ -6,6 +6,13 @@ const { clearBoard, BOARDS } = require('./topBoard');
 
 const EPH = { flags: MessageFlags.Ephemeral };
 /** Cria o comando de um canal de ranking (/top, /trends): mesmos subcomandos para todos. */
+/** Campo opcional de link no formulário; só define valor se já existir um. */
+function linkInput(id, label, value) {
+  const t = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(TextInputStyle.Short).setMaxLength(1000).setRequired(false);
+  if (value) t.setValue(value);
+  return new ActionRowBuilder().addComponents(t);
+}
+
 function createBoardCommand(name, label, { description, extraPermissions = [] }) {
   const { getBoard, saveBoard } = BOARDS[name].store;
   const REASONS = {
@@ -38,8 +45,14 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
       const def = BOARDS[name].intro;
       const title = i.fields.getTextInputValue('title').trim();
       const text = i.fields.getTextInputValue('text').trim();
+      const image = i.fields.getTextInputValue('image').trim();
+      const thumb = i.fields.getTextInputValue('thumbnail').trim();
+      for (const [label, v] of [['Image', image], ['Thumbnail', thumb]]) {
+        if (v && !/^https?:\/\/\S+$/i.test(v)) return i.reply({ content: `❌ ${label} must be a link starting with http(s)://`, ...EPH });
+      }
       // igual ao texto por defeito = guarda vazio, para acompanhar futuras alterações ao default
-      saveBoard({ introTitle: title === def.title ? '' : title, introText: text === def.text ? '' : text });
+      saveBoard({ introTitle: title === def.title ? '' : title, introText: text === def.text ? '' : text,
+        introImage: image, introThumb: thumb });
       await i.deferReply(EPH);
       const r = await refreshNow(i.client, name);
       return i.editReply(r.ok ? '✅ Intro message updated.' : `✅ Saved.\n⚠️ ${REASONS[r.reason] || 'Update failed.'}`);
@@ -77,13 +90,15 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
               .setMaxLength(256).setRequired(true).setValue((b.introTitle || def.title).slice(0, 256))),
             new ActionRowBuilder().addComponents(new TextInputBuilder()
               .setCustomId('text').setLabel('Text (Discord markdown allowed)').setStyle(TextInputStyle.Paragraph)
-              .setMaxLength(4000).setRequired(true).setValue((b.introText || def.text).slice(0, 4000))));
+              .setMaxLength(4000).setRequired(true).setValue((b.introText || def.text).slice(0, 4000))),
+            linkInput('image', 'Image link (optional, empty = none)', b.introImage),
+            linkInput('thumbnail', 'Small image link (optional, empty = none)', b.introThumb));
         return i.showModal(modal);
       }
 
       if (sub === 'intro_reset') {
         await i.deferReply(EPH);
-        saveBoard({ introTitle: '', introText: '' });
+        saveBoard({ introTitle: '', introText: '', introImage: '', introThumb: '' });
         const r = await refreshNow(i.client, name);
         return i.editReply(r.ok ? '✅ Intro message restored to the default.' : `✅ Default restored.\n⚠️ ${REASONS[r.reason] || 'Update failed.'}`);
       }

@@ -3,17 +3,21 @@ const subs = require("../subscriptions/store");
 const { PLANS } = require("../subscriptions/plans");
 const { buildSelectRow, buildEmbed } = require("../subscriptions/ui");
 const { requireModerator } = require("../permissions");
+const { addEmbedOptions, readEmbedOptions, applyEmbedOptions } = require("../embedOptions");
 
 module.exports = {
-  data: new SlashCommandBuilder()
+  data: addEmbedOptions(new SlashCommandBuilder()
     .setName("plans").setDescription("Post the message where players can buy plans")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
-    .addChannelOption((o) => o.setName("channel").setDescription("Plans channel").addChannelTypes(ChannelType.GuildText).setRequired(true)),
+    .addChannelOption((o) => o.setName("channel").setDescription("Plans channel").addChannelTypes(ChannelType.GuildText).setRequired(true))),
 
   async execute(i) {
     if (!(await requireModerator(i))) return;
     await i.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const style = readEmbedOptions(i);
+    if (style.error) return i.editReply(style.error);
 
     const channel = i.options.getChannel("channel", true);
     for (const p of Object.values(PLANS)) {
@@ -25,7 +29,7 @@ module.exports = {
       return i.editReply("I need Send Messages and Embed Links in that channel.");
     }
 
-    const msg = await channel.send({ embeds: [buildEmbed()], components: [buildSelectRow()] });
+    const msg = await channel.send({ embeds: [applyEmbedOptions(buildEmbed(), style.opts)], components: [buildSelectRow()] });
     await subs.saveConfig(i.guildId, { channelId: channel.id, messageId: msg.id });
     return i.editReply(`Message posted in ${channel}.`);
   }

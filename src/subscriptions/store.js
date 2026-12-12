@@ -69,10 +69,46 @@ function purchase(discordId, guildId, planKey) {
   });
 }
 
+// Concede `months` meses de um plano sem pagamento (códigos promocionais).
+// Mesmas regras da compra: novo, prolongar o mesmo plano, ou subir de plano (começa agora).
+// Deve correr dentro de withUserLock + atomically. Devolve { ok, action, sub, oldPlan } ou { error }.
+async function grant(session, discordId, guildId, planKey, months) {
+  if (!col) throw new Error("subscriptions not initialised");
+  const plan = PLANS[planKey];
+  if (!plan) return { error: "invalid_plan" };
+
+  const now = new Date();
+  const length = months * PERIOD_MS;
+  const before = await col.findOne({ _id: discordId }, { session });
+  const active = before && before.expiresAt > now;
+  const current = active ? PLANS[before.plan] : null;
+
+  let action, startedAt, expiresAt;
+  if (!active) {
+    action = "new"; startedAt = now; expiresAt = new Date(now.getTime() + length);
+  } else if (current.key === plan.key) {
+    action = "extend"; startedAt = before.startedAt; expiresAt = new Date(before.expiresAt.getTime() + length);
+  } else if (plan.rank > current.rank) {
+    action = "upgrade"; startedAt = now; expiresAt = new Date(now.getTime() + length);
+  } else {
+    return { error: "downgrade_blocked", current: current.key, expiresAt: before.expiresAt };
+  }
+
+  await col.updateOne(
+    { _id: discordId },
+    { $set: { discordId, guildId, plan: plan.key, startedAt, expiresAt, roleApplied: false, updatedAt: now } },
+    { upsert: true, session }
+  );
+  const sub = await col.findOne({ _id: discordId }, { session });
+  return { ok: true, action, sub, oldPlan: active ? current.key : null };
+}
+
+const isReady = () => !!col;
+
 const markRoleApplied = (discordId, plan) =>
   col.updateOne({ _id: discordId, plan }, { $set: { roleApplied: true } });
 const listExpired = (now) => col.find({ expiresAt: { $lte: now } }).toArray();
 const listPendingRoles = (now) => col.find({ roleApplied: false, expiresAt: { $gt: now } }).toArray();
 const remove = (discordId) => col.deleteOne({ _id: discordId });
 
-module.exports = { init, saveConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, listExpired, listPendingRoles, remove };
+module.exports = { init, isReady, grant, saveConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, listExpired, listPendingRoles, remove };
