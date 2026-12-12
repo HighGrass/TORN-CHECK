@@ -1,4 +1,5 @@
-const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags,
+  ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const { requireModerator } = require('./permissions');
 const { refreshNow } = require('./scheduler');
 const { clearBoard, BOARDS } = require('./topBoard');
@@ -14,7 +15,10 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
     busy: 'An update is already running. Try again in a few seconds.',
   };
 
+  const MODAL_ID = `boardintro:${name}`;
+
   return {
+    modalId: MODAL_ID,
     data: new SlashCommandBuilder()
       .setName(name).setDescription(description)
       .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -24,7 +28,22 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
           .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)))
       .addSubcommand((s) => s.setName('refresh').setDescription(`Refresh the ${label} now`))
       .addSubcommand((s) => s.setName('status').setDescription(`Show the ${label} status`))
+      .addSubcommand((s) => s.setName('intro').setDescription(`Edit the intro message at the top of the ${label} channel`))
+      .addSubcommand((s) => s.setName('intro_reset').setDescription('Restore the default intro message'))
       .addSubcommand((s) => s.setName('clear').setDescription('Delete the message and unlink the channel')),
+
+    /** Submissão do modal de /<canal> intro. */
+    async modal(i) {
+      if (!(await requireModerator(i))) return;
+      const def = BOARDS[name].intro;
+      const title = i.fields.getTextInputValue('title').trim();
+      const text = i.fields.getTextInputValue('text').trim();
+      // igual ao texto por defeito = guarda vazio, para acompanhar futuras alterações ao default
+      saveBoard({ introTitle: title === def.title ? '' : title, introText: text === def.text ? '' : text });
+      await i.deferReply(EPH);
+      const r = await refreshNow(i.client, name);
+      return i.editReply(r.ok ? '✅ Intro message updated.' : `✅ Saved.\n⚠️ ${REASONS[r.reason] || 'Update failed.'}`);
+    },
 
     async execute(i) {
       if (!(await requireModerator(i))) return;
@@ -46,6 +65,27 @@ function createBoardCommand(name, label, { description, extraPermissions = [] })
         await i.deferReply(EPH);
         const r = await refreshNow(i.client, name);
         return i.editReply(`✅ Channel set for ${label}: ${ch}` + (r.ok ? ` (${r.count} deals posted).` : `\n⚠️ ${REASONS[r.reason] || 'Posting failed.'}`));
+      }
+
+      if (sub === 'intro') {
+        const b = getBoard();
+        const def = BOARDS[name].intro;
+        const modal = new ModalBuilder().setCustomId(MODAL_ID).setTitle(`${label}: intro message`)
+          .addComponents(
+            new ActionRowBuilder().addComponents(new TextInputBuilder()
+              .setCustomId('title').setLabel('Title ({count} = number of deals)').setStyle(TextInputStyle.Short)
+              .setMaxLength(256).setRequired(true).setValue((b.introTitle || def.title).slice(0, 256))),
+            new ActionRowBuilder().addComponents(new TextInputBuilder()
+              .setCustomId('text').setLabel('Text (Discord markdown allowed)').setStyle(TextInputStyle.Paragraph)
+              .setMaxLength(4000).setRequired(true).setValue((b.introText || def.text).slice(0, 4000))));
+        return i.showModal(modal);
+      }
+
+      if (sub === 'intro_reset') {
+        await i.deferReply(EPH);
+        saveBoard({ introTitle: '', introText: '' });
+        const r = await refreshNow(i.client, name);
+        return i.editReply(r.ok ? '✅ Intro message restored to the default.' : `✅ Default restored.\n⚠️ ${REASONS[r.reason] || 'Update failed.'}`);
       }
 
       if (sub === 'refresh') {

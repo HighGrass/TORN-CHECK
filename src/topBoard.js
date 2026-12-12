@@ -5,6 +5,7 @@ const { chartFor } = require('./chartService');
 const { notifiedRole } = require('./notify/mention');
 const topStore = require('./boardStore');
 const MORE_ID = 'tmcd:more:';
+const CHART_ID = 'tmcd:chart:';
 
 const { prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
 
@@ -44,7 +45,8 @@ function buildTrends(items, cfg = load()) {
 
 /** Botão que abre o detalhe de uma proposta. */
 const moreRow = (itemId) => new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId(`${MORE_ID}${itemId}`).setLabel('See more').setStyle(ButtonStyle.Secondary));
+  new ButtonBuilder().setCustomId(`${MORE_ID}${itemId}`).setLabel('See more').setStyle(ButtonStyle.Secondary),
+  new ButtonBuilder().setCustomId(`${CHART_ID}${itemId}`).setLabel('View chart').setStyle(ButtonStyle.Secondary));
 
 /** Texto visível na notificação: menção, score, item e lucro. */
 const headline = (roleId, r) => ({
@@ -77,19 +79,30 @@ function proposalBlock(r, i, width, showTrend = false, chart = null) {
   return chart ? `${text}\n${chart}` : text;
 }
 
-/** Uma mensagem por proposta, todas com a menção. O título vai só na primeira. */
-function buildMessages(top, board, charts, roleId) {
-  const title = board.title(top.length);
-  const embed = (text, first) => {
-    const e = new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
-    return first ? e.setTitle(title) : e;
+/** Substitui os marcadores do texto de introdução ({count} = nº de propostas). */
+const fillIntro = (s, count) => String(s).replace(/\{count\}/gi, count);
+
+/** Primeira mensagem do canal: título + texto editáveis com /<canal> intro. Sem menção. */
+function introMessage(board, state, count) {
+  const title = fillIntro(state.introTitle || board.intro.title, count).slice(0, 256);
+  const text = fillIntro(state.introText || board.intro.text, count).slice(0, 4096);
+  return {
+    content: '', // limpa a menção se esta mensagem já foi uma proposta
+    embeds: [new EmbedBuilder().setColor(0x2ecc71).setTitle(title).setDescription(text)],
+    components: [],
   };
-  if (!top.length) return [{ content: '', embeds: [embed(board.empty, true)], components: [] }];
-  return top.map((r, i) => ({
+}
+
+/** Mensagem 0 = introdução; depois uma mensagem por proposta, todas com a menção. */
+function buildMessages(top, board, charts, roleId, state) {
+  const embed = (text) => new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
+  const intro = introMessage(board, state, top.length);
+  if (!top.length) return [intro, { content: '', embeds: [embed(board.empty)], components: [] }];
+  return [intro, ...top.map((r, i) => ({
     ...headline(roleId, r),
-    embeds: [embed(proposalBlock(r, i, 40, board.showTrend, charts[i]), i === 0)],
+    embeds: [embed(proposalBlock(r, i, 40, board.showTrend, charts[i]))],
     components: [moreRow(r.it.id)],
-  }));
+  }))];
 }
 
 // O que foi publicado em cada mensagem, para só editar o que mudou (menos pedidos ao Discord)
@@ -97,10 +110,19 @@ const published = new Map();
 
 // Cada canal: o seu estado, a seleção das propostas e os textos. Tudo o resto é partilhado.
 const BOARDS = {
-  top: { store: topStore, build: buildTop, title: (n) => `Top ${n} deals`, empty: 'No deals right now.' },
+  top: {
+    store: topStore, build: buildTop, empty: 'No deals right now.',
+    intro: {
+      title: 'Top {count} deals',
+      text: 'The best buy offers on the market right now, ranked by score.\nUpdated automatically. Press **See more** on a deal for the full breakdown.',
+    },
+  },
   trends: {
     store: topStore.trends, build: buildTrends, showTrend: true,
-    title: (n) => `Top ${n} trending deals`,
+    intro: {
+      title: 'Top {count} trending deals',
+      text: 'Items whose price is rising (7-day trend), each with its best profitable offer.\nUpdated automatically. Press **See more** on a deal for the full breakdown.',
+    },
     empty: 'No rising items with a profitable offer right now.\nTrends need at least 1 day of price history.',
   },
 };
@@ -121,7 +143,7 @@ async function refreshTop(client, items, name = 'top') {
   const top = kind.build(items);
   const charts = [];
   for (const r of top) charts.push(await chartFor(name, r.it.id));
-  const payloads = buildMessages(top, kind, charts, await notifiedRole(ch.guildId));
+  const payloads = buildMessages(top, kind, charts, await notifiedRole(ch.guildId), board);
 
   // messageId vazio (arranque ou canal novo) significa que os IDs antigos já não contam
   let ids = board.messageId ? [board.messageId, ...(board.extraIds || [])] : [];
@@ -163,4 +185,4 @@ async function clearBoard(client, unlink, name = 'top') {
   saveBoard(unlink ? { guildId: '', channelId: '', messageId: '', extraIds: [], lastUpdate: 0, lastCount: 0 } : { messageId: '', extraIds: [] });
 }
 
-module.exports = { moreRow, headline, proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS, MORE_ID };
+module.exports = { introMessage, moreRow, headline, proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS, MORE_ID, CHART_ID };

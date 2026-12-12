@@ -10,7 +10,7 @@ const deployCommands = require("./src/handlers/deployCommands");
 
 // ---- Sistema Top / Score / Item (ficheiros em src/) ----
 const { startCycle, stopCycle } = require("./src/scheduler");
-const { handleButton, MORE_ID } = require("./src/interactions");
+const { handleButton, MORE_ID, CHART_ID } = require("./src/interactions");
 const { clearDealsOnStartup } = require("./src/deals");
 const { BOARDS } = require("./src/topBoard");
 const { clearChannelMessages } = require("./src/notificationCleanup");
@@ -144,8 +144,18 @@ async function main() {
         await handleNotifySelect(interaction);
         return;
       }
-      if (interaction.isButton() && interaction.customId.startsWith(MORE_ID)) {
+      if (interaction.isButton() && (interaction.customId.startsWith(MORE_ID) || interaction.customId.startsWith(CHART_ID))) {
         await handleButton(interaction);
+        return;
+      }
+      if (interaction.isModalSubmit() && interaction.customId.startsWith("say:")) {
+        await commands.get("say").modal(interaction);
+        return;
+      }
+      if (interaction.isModalSubmit() && interaction.customId.startsWith("boardintro:")) {
+        const bname = interaction.customId.slice("boardintro:".length);
+        const cmd = boardByName.get(bname) || commands.get(bname); // /trends vai pelo loadCommands
+        if (cmd) await cmd.modal(interaction);
         return;
       }
       if (interaction.isAutocomplete() && boardByName.has(interaction.commandName)) {

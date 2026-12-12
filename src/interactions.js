@@ -1,12 +1,14 @@
 const { MessageFlags } = require('discord.js');
 const { getItem } = require('./dataSource');
-const { bestProposal, MORE_ID } = require('./topBoard');
+const { bestProposal, MORE_ID, CHART_ID } = require('./topBoard');
+const { buildChartView, parseChartId } = require('./chartView');
 const { buildDetail } = require('./detail');
 const { load } = require('./configStore');
 const { addChart } = require('./chartService');
 
 /** Botão "See more" de uma proposta do Top/Trends: detalhe privado. */
 async function handleButton(i) {
+  if (i.customId.startsWith(CHART_ID)) return handleChart(i);
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   const it = await getItem(i.customId.slice(MORE_ID.length));
   if (!it) return i.editReply('Data for this item is not available yet. Try again shortly.');
@@ -16,4 +18,14 @@ async function handleButton(i) {
   return i.editReply({ embeds: [await addChart(buildDetail(r, cfg), r.it.id)] });
 }
 
-module.exports = { handleButton, MORE_ID };
+/**
+ * Botão "View chart". Na mensagem do canal abre uma resposta privada; os botões dessa resposta
+ * (período e preço) editam-na no lugar.
+ */
+async function handleChart(i) {
+  const { itemId, days, price, inPlace } = parseChartId(i.customId.slice(CHART_ID.length));
+  if (inPlace) await i.deferUpdate(); else await i.deferReply({ flags: MessageFlags.Ephemeral });
+  return i.editReply(await buildChartView(itemId, days, price));
+}
+
+module.exports = { handleButton, MORE_ID, CHART_ID };

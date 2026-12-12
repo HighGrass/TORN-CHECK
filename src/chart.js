@@ -84,5 +84,57 @@ function render(rows, { shape = 'compact', days = 7, price = 'lowestPrice' } = {
   return out.join('\n');
 }
 
+// ---- Vista detalhada (botão "View chart"): mais colunas, mais altura, escala e estatísticas ----
+const MAX_SHAPE = { cols: 16, height: 10, stockHeight: 4 };
+const fmtDay = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/** Estatísticas de um campo no período (valores reais, sem agrupar em colunas). */
+function summary(rows, field, from, to) {
+  const pts = rows.map((r) => ({ t: new Date(r.collectedAt).getTime(), v: r[field] }))
+    .filter((p) => Number.isFinite(p.v) && p.t >= from && p.t <= to);
+  if (!pts.length) return null;
+  let min = pts[0], max = pts[0], sum = 0;
+  for (const p of pts) { if (p.v < min.v) min = p; if (p.v > max.v) max = p; sum += p.v; }
+  const first = pts[0].v, last = pts[pts.length - 1].v;
+  return { now: last, min: min.v, minAt: min.t, max: max.v, maxAt: max.t, avg: sum / pts.length,
+    change: first ? (last / first - 1) * 100 : 0, n: pts.length };
+}
+
+/**
+ * Gráfico detalhado de um preço + gráfico de stock + estatísticas de todas as séries.
+ * Devolve { header, chart, stock, stats, samples } ou null se não há dados no período.
+ */
+function renderMax(rows, { days = 7, price = 'lowestPrice' } = {}, now = Date.now()) {
+  const { cols, height, stockHeight } = MAX_SHAPE;
+  const from = now - days * DAY;
+  const values = bucketize(rows, price, from, now, cols);
+  if (!values.some((v) => v != null)) return null;
+  const { lo, hi } = scale(values);
+  const main = summary(rows, price, from, now);
+
+  const chart = [
+    `▲ ${money(hi)}`,
+    columns(values, trendColors(values), height, lo, hi),
+    `▼ ${money(lo)}`,
+    `📅 ${fmtDay(from)} → ${fmtDay(now)} · UTC`,
+  ].join('\n');
+
+  let stock = null;
+  const stockValues = bucketize(rows, 'totalQuantity', from, now, cols);
+  const stockMax = Math.max(0, ...stockValues.filter((v) => v != null));
+  if (stockMax > 0) {
+    stock = [`**Stock** · units listed`, `▲ ${Math.round(stockMax).toLocaleString('en-US')}`,
+      columns(stockValues, stockValues.map(() => '🟦'), stockHeight, 0, stockMax), '▼ 0'].join('\n');
+  }
+
+  const stats = {};
+  for (const k of [...Object.keys(PRICES), 'totalQuantity']) stats[k] = summary(rows, k, from, now);
+  return {
+    header: `**${days}d ${PRICES[price].toLowerCase()}** ${pct(main.change)} · ${money(main.min)} – ${money(main.max)}`,
+    chart, stock, stats, change: main.change, samples: main.n,
+  };
+}
+
 module.exports = {
+  renderMax, fmtDay, MAX_SHAPE,
   PRICES, render, COLS, bucketize, trendColors, scale, columns };

@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const EMPTY = { guildId: '', channelId: '', messageId: '', lastUpdate: 0, lastCount: 0 };
+// introTitle/introText vazios = usa o texto por defeito do canal (ver BOARDS em topBoard.js)
+const EMPTY = { guildId: '', channelId: '', messageId: '', lastUpdate: 0, lastCount: 0, introTitle: '', introText: '' };
 
 // Um ficheiro de estado por canal (Top, Trends), todos com a mesma estrutura.
 function createStore(name) {
