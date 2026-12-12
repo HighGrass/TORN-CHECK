@@ -3,6 +3,7 @@
 // ITEM_IDS vazio ou all -> TODOS os itens transacionáveis do Torn (lista oficial, renovada a cada 24 h)
 // ITEM_IDS=1,2  -> só esses IDs   
 const history = require('./history');
+const { getItemHistory } = require('./queries');
 const settings = require('./settings');
 const { tornSlot, tornTooMany } = require('./tornLimit');
 
@@ -278,6 +279,9 @@ async function getItem(id) {
   return doc && doc.market ? fromDoc(doc, Date.now(), MAX_AGE_MS()) : null;
 }
 
+/** Registos guardados de um item desde `since` (para os gráficos). */
+const itemHistory = (id, since) => getItemHistory(db.snapshots, id, since);
+
 /** Pesquisa por nome ou ID (para autocomplete e /item). */
 function searchItems(q, max = 25) {
   q = String(q || '').trim().toLowerCase();
@@ -287,4 +291,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, searchItems };
+module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems };

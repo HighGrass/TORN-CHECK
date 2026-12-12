@@ -10,7 +10,7 @@ const deployCommands = require("./src/handlers/deployCommands");
 
 // ---- Sistema Top / Score / Item (ficheiros em src/) ----
 const { startCycle, stopCycle } = require("./src/scheduler");
-const { handleButton } = require("./src/interactions");
+const { handleButton, MORE_ID } = require("./src/interactions");
 const { clearDealsOnStartup } = require("./src/deals");
 const { BOARDS } = require("./src/topBoard");
 const { clearChannelMessages } = require("./src/notificationCleanup");
@@ -137,14 +137,14 @@ async function main() {
   const baseHandler = createInteractionHandler({ commands, collections });
 
   client.on("interactionCreate", async interaction => {
-    // Botões do Top, autocomplete e comandos do sistema Top/Score/Item.
+    // Botões do Top/Trends, autocomplete e comandos do sistema Top/Score/Item.
     // Tudo o resto segue para o handler que já tinhas.
     try {
       if (interaction.isStringSelectMenu() && interaction.customId === SELECT_ID) {
         await handleNotifySelect(interaction);
         return;
       }
-      if (interaction.isButton() && interaction.customId.startsWith("tmcd:")) {
+      if (interaction.isButton() && interaction.customId.startsWith(MORE_ID)) {
         await handleButton(interaction);
         return;
       }

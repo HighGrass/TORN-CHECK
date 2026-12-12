@@ -1,8 +1,10 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { computeScore, enrich } = require('./score');
 const { load } = require('./configStore');
+const { chartFor } = require('./chartService');
+const { notifiedRole } = require('./notify/mention');
 const topStore = require('./boardStore');
-const ROLE_ID = '1580413255505940714';
+const MORE_ID = 'tmcd:more:';
 
 const { prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
 
@@ -40,23 +42,23 @@ function buildTrends(items, cfg = load()) {
     .slice(0, Math.max(1, Math.min(10, Math.floor(topN) || 10)));
 }
 
-/** Botões 1..N (5 por linha) que abrem o detalhe do score de cada proposta. */
-function buttonRows(top) {
-  const rows = [];
-  for (let i = 0; i < top.length; i += 5) {
-    rows.push(new ActionRowBuilder().addComponents(top.slice(i, i + 5).map((r, j) =>
-      new ButtonBuilder().setCustomId(`tmcd:${r.it.id}`).setLabel(String(i + j + 1)).setStyle(ButtonStyle.Secondary))));
-  }
-  return rows;
-}
+/** Botão que abre o detalhe de uma proposta. */
+const moreRow = (itemId) => new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId(`${MORE_ID}${itemId}`).setLabel('See more').setStyle(ButtonStyle.Secondary));
+
+/** Texto visível na notificação: menção, score, item e lucro. */
+const headline = (roleId, r) => ({
+  content: `<@&${roleId}> **Score ${r.score.toFixed(0)}/100** · ${r.it.name} · Net ${signed(r.o.net)}`,
+  allowedMentions: { roles: [roleId], parse: [] }, // só esta role pode ser mencionada
+});
 
 /** Um bloco por proposta. */
-function proposalBlock(r, i, width, showTrend = false) {
+function proposalBlock(r, i, width, showTrend = false, chart = null) {
   const line = (label, value) => row(label, value, width);
   const { it, o } = r;
   const p = prices(it, o);
   const u = unitProfit(o);
-  return `**${i == null ? '' : `${i + 1}. `}${it.name}**` + (o.link ? `  ·  [open](${o.link})` : '') + '\n' + block([
+  const text = `**${i == null ? '' : `${i + 1}. `}${it.name}**` + (o.link ? `  ·  [open](${o.link})` : '') + '\n' + block([
     `/${bar(r.score)} ${r.score.toFixed(0)}/100` + (showTrend ? ` · 7d ${sg(it.trend7)}` : ''),
     `Buy ${o.qty}x (${o.source})`,
     line('Offer price/unit', money(o.price)),
@@ -72,43 +74,26 @@ function proposalBlock(r, i, width, showTrend = false) {
     line('Gap', gapText(o)),
     line('Walls', wallText(o) + (o.aboveWall ? ' !' : '')),
   ]);
+  return chart ? `${text}\n${chart}` : text;
 }
 
-// Limites do Discord: 4096 caracteres por embed e 6000 no total da mensagem (máx. 10 embeds).
-const EMBED_DESC_MAX = 4000, MESSAGE_MAX = 5800;
-
-/**
- * Divide as propostas por vários embeds, sempre com blocos INTEIROS (nunca corta um bloco ao meio,
- * senão o último ficava sem o fecho do bloco de código e aparecia desformatado).
- * Se mesmo assim não couber tudo na mensagem, descarta as últimas propostas.
- * Devolve { embeds, shown } com shown = nº de propostas incluídas (os botões usam o mesmo nº).
- */
-function buildEmbeds(top, board) {
-  const footer = 'Press a number for details · ! = above a wall';
-  const blocks = top.map((r, i) => proposalBlock(r, i, 40, board.showTrend));
-
-  let shown = blocks.length;
-  const size = (n) => blocks.slice(0, n).reduce((t, b) => t + b.length + 1, 0) + footer.length + 30;
-  while (shown > 1 && size(shown) > MESSAGE_MAX) shown--;
-  const title = board.title(shown);
-
-  const chunks = [];
-  let cur = '';
-  for (const b of blocks.slice(0, shown)) {
-    if (cur && cur.length + b.length + 1 > EMBED_DESC_MAX) { chunks.push(cur); cur = ''; }
-    cur += (cur ? '\n' : '') + b;
-  }
-  if (cur) chunks.push(cur);
-  if (!chunks.length) chunks.push(board.empty);
-
-  const embeds = chunks.map((text, i) => {
+/** Uma mensagem por proposta, todas com a menção. O título vai só na primeira. */
+function buildMessages(top, board, charts, roleId) {
+  const title = board.title(top.length);
+  const embed = (text, first) => {
     const e = new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
-    if (i === 0) e.setTitle(title);
-    if (i === chunks.length - 1) e.setFooter({ text: footer }).setTimestamp();
-    return e;
-  });
-  return { embeds, shown: Math.min(shown, top.length) };
+    return first ? e.setTitle(title) : e;
+  };
+  if (!top.length) return [{ content: '', embeds: [embed(board.empty, true)], components: [] }];
+  return top.map((r, i) => ({
+    ...headline(roleId, r),
+    embeds: [embed(proposalBlock(r, i, 40, board.showTrend, charts[i]), i === 0)],
+    components: [moreRow(r.it.id)],
+  }));
 }
+
+// O que foi publicado em cada mensagem, para só editar o que mudou (menos pedidos ao Discord)
+const published = new Map();
 
 // Cada canal: o seu estado, a seleção das propostas e os textos. Tudo o resto é partilhado.
 const BOARDS = {
@@ -133,20 +118,37 @@ async function refreshTop(client, items, name = 'top') {
   const ch = await client.channels.fetch(board.channelId).catch(() => null);
   if (!ch || !ch.isTextBased()) return { ok: false, reason: 'channel-missing' };
 
-  const all = kind.build(items);
-  const { embeds, shown } = buildEmbeds(all, kind);
-  const top = all.slice(0, shown); // só as propostas que couberam (botões iguais às mostradas)
+  const top = kind.build(items);
+  const charts = [];
+  for (const r of top) charts.push(await chartFor(name, r.it.id));
+  const payloads = buildMessages(top, kind, charts, await notifiedRole(ch.guildId));
 
-  if (board.messageId) {
-    try {
-      const msg = await ch.messages.fetch(board.messageId);
-      await msg.edit({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds, components: buttonRows(top) });
-      saveBoard({ lastUpdate: Date.now(), lastCount: top.length });
-      return { ok: true, count: top.length };
-    } catch { /* mensagem apagada: cria outra */ }
+  // messageId vazio (arranque ou canal novo) significa que os IDs antigos já não contam
+  let ids = board.messageId ? [board.messageId, ...(board.extraIds || [])] : [];
+  const save = () => saveBoard({ messageId: ids[0] || '', extraIds: ids.slice(1), lastUpdate: Date.now(), lastCount: top.length });
+  const remove = async (list) => {
+    for (const id of list) { published.delete(id); await ch.messages.delete(id).catch(() => {}); }
+  };
+
+  // Se alguma mensagem foi apagada à mão, publica todas de novo para manter a ordem
+  if (ids.length) {
+    const existing = await ch.messages.fetch({ limit: 50 });
+    if (!ids.every((id) => existing.has(id))) { await remove(ids); ids = []; }
   }
-  const sent = await ch.send({ content: `<@&${ROLE_ID}>`, allowedMentions: { roles: [ROLE_ID] }, embeds, components: buttonRows(top) });
-  saveBoard({ messageId: sent.id, lastUpdate: Date.now(), lastCount: top.length });
+
+  await remove(ids.splice(payloads.length)); // a lista encolheu
+  for (let m = 0; m < payloads.length; m++) {
+    const signature = JSON.stringify(payloads[m]);
+    if (ids[m]) {
+      if (published.get(ids[m]) !== signature) await ch.messages.edit(ids[m], payloads[m]);
+    } else {
+      const { content, ...rest } = payloads[m]; // o Discord não aceita content vazio
+      ids[m] = (await ch.send(content ? payloads[m] : rest)).id;
+      save(); // guarda já, para não perder o ID se o envio seguinte falhar
+    }
+    published.set(ids[m], signature);
+  }
+  save();
   return { ok: true, count: top.length };
 }
 
@@ -156,9 +158,9 @@ async function clearBoard(client, unlink, name = 'top') {
   const b = getBoard();
   if (b.channelId && b.messageId) {
     const ch = await client.channels.fetch(b.channelId).catch(() => null);
-    if (ch) await ch.messages.delete(b.messageId).catch(() => {});
+    if (ch) for (const id of [b.messageId, ...(b.extraIds || [])]) await ch.messages.delete(id).catch(() => {});
   }
-  saveBoard(unlink ? { guildId: '', channelId: '', messageId: '', lastUpdate: 0, lastCount: 0 } : { messageId: '' });
+  saveBoard(unlink ? { guildId: '', channelId: '', messageId: '', extraIds: [], lastUpdate: 0, lastCount: 0 } : { messageId: '', extraIds: [] });
 }
 
-module.exports = { proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS };
+module.exports = { moreRow, headline, proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS, MORE_ID };

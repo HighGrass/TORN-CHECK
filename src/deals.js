@@ -4,7 +4,9 @@ const path = require('path');
 const { EmbedBuilder } = require('discord.js');
 const data = require('./dataSource');
 const { enrich, computeScore } = require('./score');
-const { proposalBlock } = require('./topBoard');
+const { proposalBlock, moreRow, headline } = require('./topBoard');
+const { notifiedRole } = require('./notify/mention');
+const { chartFor } = require('./chartService');
 const { load } = require('./configStore');
 const { clearChannelMessages } = require('./notificationCleanup');
 
@@ -18,19 +20,17 @@ const exclusive = (fn) => {
   return run;
 };
 
-// Cada feed = um canal com o seu próprio ficheiro de estado, intervalo de score e role a avisar.
+// Cada feed = um canal com o seu próprio ficheiro de estado, intervalo de score .
 const FEEDS = {
-  // Todas as propostas com lucro líquido positivo (score >= 1), sem menção por omissão
+  // Todas as propostas com lucro líquido positivo (score >= 1)
   all: {
     file: 'deals-all-state.json',
     empty: { channelId: '', threshold: 1, ceiling: 0, interval: 60, max: 25, deals: {} },
-    roleId: () => (process.env.DEALS_ALL_ROLE_ID || '').trim(),
   },
-  // Só as melhores (score >= 70). Mantém o ficheiro e a role que já existiam.
+  // Só as melhores (score >= 70). Mantém o ficheiro que já existia.
   top: {
     file: 'deals-state.json',
     empty: { channelId: '', threshold: 70, ceiling: 0, interval: 60, max: 25, deals: {} },
-    roleId: () => (process.env.DEALS_ROLE_ID || '1580413255505940714').trim(),
   },
 };
 const feedOf = (name) => {
@@ -62,7 +62,13 @@ function proposals(it, cfg, { threshold, ceiling }) {
   return new Map(best ? [[String(it.id), best]] : []);
 }
 
-const render = (r) => proposalBlock(r, null, 40);
+const render = async (name, r) => proposalBlock(r, null, 40, false, await chartFor(`deals-${name}`, r.it.id));
+// Menção + resumo na notificação, e o botão "See more" em cada oferta
+const message = async (channel, r, text) => ({
+  ...headline(await notifiedRole(channel.guildId), r),
+  embeds: [embedFor(r, text)],
+  components: [moreRow(r.it.id)],
+});
 // hora dos dados que confirmam a oferta
 const checkedAt = (r) => (r.o.source === 'Bazaar' && r.it.bazAt) || r.it.at || Date.now();
 const embedFor = (r, text) => new EmbedBuilder()
@@ -107,10 +113,10 @@ async function syncItem(name, channel, state, id, item, cfg) {
     await removeDeal(name, channel, state, key);
   } else if (deal) {
     deal.score = r.score;
-    const text = render(r);
+    const text = await render(name, r);
     if (text !== deal.text || checkedAt(r) !== deal.checkedAt || r.o.source !== deal.source) {
       try {
-        await channel.messages.edit(deal.messageId, { embeds: [embedFor(r, text)] });
+        await channel.messages.edit(deal.messageId, await message(channel, r, text));
         deal.text = text;
         deal.source = r.o.source; // a melhor oferta pode passar de Market para Bazaar (e vice-versa)
         deal.checkedAt = checkedAt(r);
@@ -120,12 +126,8 @@ async function syncItem(name, channel, state, id, item, cfg) {
       }
     }
   } else if (r && await makeRoom(name, channel, state, r.score)) {
-    const text = render(r);
-    const role = feedOf(name).roleId();
-    const msg = await channel.send({
-      ...(role ? { content: `<@&${role}>`, allowedMentions: { roles: [role] } } : {}), // só esta role pode ser mencionada
-      embeds: [embedFor(r, text)],
-    });
+    const text = await render(name, r);
+    const msg = await channel.send(await message(channel, r, text));
     state.deals[key] = { itemId: id, source: r.o.source, score: r.score, messageId: msg.id, text, checkedAt: checkedAt(r) };
   }
   saveState(name, state);

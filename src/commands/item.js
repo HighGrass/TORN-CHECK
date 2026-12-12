@@ -3,6 +3,7 @@ const { getItem, searchItems, prioritize } = require('../dataSource');
 const { bestProposal } = require('../topBoard');
 const { buildDetail } = require('../detail');
 const { load } = require('../configStore');
+const { addChart } = require('../chartService');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -32,6 +33,6 @@ module.exports = {
     const cfg = load();
     const r = bestProposal(item, cfg, true);
     if (!r) return i.editReply(`ℹ️ **${item.name}** has no listings right now.`);
-    return i.editReply({ embeds: [buildDetail(r, cfg)] });
+    return i.editReply({ embeds: [await addChart(buildDetail(r, cfg), r.it.id)] });
   },
 };
