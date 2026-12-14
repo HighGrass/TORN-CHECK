@@ -103,12 +103,21 @@ async function grant(session, discordId, guildId, planKey, months) {
   return { ok: true, action, sub, oldPlan: active ? current.key : null };
 }
 
+// Definição manual por um moderador (/planadmin): sem pagamento e permite descer de plano.
+const set = (discordId, guildId, plan, expiresAt) => col.updateOne(
+  { _id: discordId },
+  { $set: { discordId, guildId, plan, expiresAt, roleApplied: false, updatedAt: new Date() }, $setOnInsert: { startedAt: new Date() } },
+  { upsert: true }
+);
+
 const isReady = () => !!col;
 
 const markRoleApplied = (discordId, plan) =>
   col.updateOne({ _id: discordId, plan }, { $set: { roleApplied: true } });
+const markRolePending = (discordId) => col.updateOne({ _id: discordId }, { $set: { roleApplied: false } });
 const listExpired = (now) => col.find({ expiresAt: { $lte: now } }).toArray();
 const listPendingRoles = (now) => col.find({ roleApplied: false, expiresAt: { $gt: now } }).toArray();
+const listActive = (guildId) => col.find({ guildId, expiresAt: { $gt: new Date() } }).toArray();
 const remove = (discordId) => col.deleteOne({ _id: discordId });
 
-module.exports = { init, isReady, grant, saveConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, listExpired, listPendingRoles, remove };
+module.exports = { init, isReady, grant, saveConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, markRolePending, listExpired, listPendingRoles, listActive, remove, set };

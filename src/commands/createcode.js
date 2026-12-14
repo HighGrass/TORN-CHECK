@@ -27,7 +27,8 @@ module.exports = {
 
   async execute(i) {
     if (!(await requireModerator(i))) return;
-    const reply = (content) => i.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    await i.deferReply({ flags: MessageFlags.Ephemeral }); // o Discord só espera 3 segundos
+    const reply = (content) => i.editReply({ content, allowedMentions: { parse: [] } });
     const type = i.options.getSubcommand();
 
     if (type === "plan" && !subs.isReady()) {

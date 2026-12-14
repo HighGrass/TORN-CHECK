@@ -6,6 +6,7 @@ module.exports = {
     .setDescription("Shows the status of automatic data collection."),
 
   async execute(interaction, { state }) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // a base de dados pode demorar mais de 3 s
     const status = await state.findOne({ _id: "collector" });
 
     const message = status
@@ -19,6 +20,6 @@ module.exports = {
         ].join("\n")
       : "The collector has not reported a status yet.";
 
-    return interaction.reply({ content: message, flags: MessageFlags.Ephemeral });
+    return interaction.editReply(message);
   }
 };

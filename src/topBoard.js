@@ -2,6 +2,7 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('
 const { computeScore, enrich } = require('./score');
 const { load } = require('./configStore');
 const { chartFor } = require('./chartService');
+const data = require('./dataSource');
 const { notifiedRole } = require('./notify/mention');
 const topStore = require('./boardStore');
 const MORE_ID = 'tmcd:more:';
@@ -97,14 +98,38 @@ function introMessage(board, state, count) {
   };
 }
 
+// Quando cada oferta apareceu pela primeira vez em cada lista (enquanto lá continuar).
+const found = new Map(); // nome da lista -> Map(oferta -> data)
+
+function timeLines(name, top) {
+  const before = found.get(name) || new Map(), now = new Map();
+  const unix = (ms) => Math.floor(ms / 1000);
+  const lines = top.map((r) => {
+    const key = [r.it.id, r.o.source, r.o.price, r.o.who || ''].join(':');
+    now.set(key, before.get(key) || Date.now());
+    const checked = (r.o.source === 'Bazaar' && r.it.bazAt) || r.it.at || Date.now();
+    return `🕒 Found <t:${unix(now.get(key))}:R> · Checked <t:${unix(checked)}:R>`;
+  });
+  found.set(name, now);
+  return lines;
+}
+
 /** Mensagem 0 = introdução; depois uma mensagem por proposta, todas com a menção. */
-function buildMessages(top, board, charts, roleId, state) {
+function buildMessages(top, board, charts, roleId, state, times) {
   const embed = (text) => new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
   const intro = introMessage(board, state, top.length);
   if (!top.length) return [intro, { content: '', embeds: [embed(board.empty)], components: [] }];
-  return [intro, ...top.map((r, i) => ({
+  // Mesmo limite do contador prime: o teto do canal hot (70 se não houver).
+  const primeMin = board.hidePrime ? require('./deals').getState('all').ceiling || 70 : Infinity;
+  // Bloqueada: sem item, preço, gráfico, botões nem menção.
+  const locked = (r, i) => ({
+    content: '',
+    embeds: [embed(`🔒 **${i + 1}. Prime offer** · Score ${r.score.toFixed(0)}/100\nAvailable to **Prime** members.`)],
+    components: [],
+  });
+  return [intro, ...top.map((r, i) => (r.score >= primeMin ? locked(r, i) : {
     ...headline(roleId, r),
-    embeds: [embed(proposalBlock(r, i, 40, board.showTrend, charts[i]))],
+    embeds: [embed(`${proposalBlock(r, i, 40, board.showTrend, charts[i])}\n${times[i]}`)],
     components: [moreRow(r.it.id)],
   }))];
 }
@@ -116,19 +141,34 @@ const published = new Map();
 const BOARDS = {
   top: {
     store: topStore, build: buildTop, empty: 'No deals right now.',
+    hidePrime: true, // canal público: as propostas prime aparecem bloqueadas
     intro: {
       title: 'Top {count} deals',
       text: 'The best buy offers on the market right now, ranked by score.\nUpdated automatically. Press **See more** on a deal for the full breakdown.',
     },
   },
+  // O mesmo Top, completo, num canal só para Prime (/topprime). As permissões do canal são geridas no Discord.
+  topprime: {
+    store: topStore.prime, build: buildTop, empty: 'No deals right now.', chart: 'top',
+    intro: {
+      title: 'Prime Top {count} deals',
+      text: 'The best buy offers on the market right now, Prime offers included.\nUpdated automatically. Press **See more** on a deal for the full breakdown.',
+    },
+  },
   trends: {
     store: topStore.trends, build: buildTrends, showTrend: true,
+    hidePrime: true, // canal público: as propostas prime aparecem bloqueadas
     intro: {
       title: 'Top {count} trending deals',
       text: 'Items whose price is rising (7-day trend), each with its best profitable offer.\nUpdated automatically. Press **See more** on a deal for the full breakdown.',
     },
     empty: 'No rising items with a profitable offer right now.\nTrends need at least 1 day of price history.',
   },
+};
+// As mesmas Trends, completas, num canal só para Prime (/trendsprime).
+BOARDS.trendsprime = {
+  ...BOARDS.trends, store: topStore.primeTrends, hidePrime: false, chart: 'trends',
+  intro: { title: 'Prime Top {count} trending deals', text: BOARDS.trends.intro.text },
 };
 
 /**
@@ -144,10 +184,19 @@ async function refreshTop(client, items, name = 'top') {
   const ch = await client.channels.fetch(board.channelId).catch(() => null);
   if (!ch || !ch.isTextBased()) return { ok: false, reason: 'channel-missing' };
 
-  const top = kind.build(items);
+  // Antes de publicar, confirma cada proposta com dados atuais e volta a calcular a lista.
+  const shown = new Set([...(found.get(name)?.keys() || [])].map((k) => Number(k.split(':')[0])));
+  const confirmed = [];
+  for (const r of kind.build(items)) {
+    const wasShown = shown.has(r.it.id);
+    const fresh = await data.freshItem(r.it.id, wasShown ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
+    if (fresh) confirmed.push(fresh);
+    else if (wasShown) confirmed.push(r.it); // falha passageira: a que já lá está mantém-se
+  }
+  const top = kind.build(confirmed);
   const charts = [];
-  for (const r of top) charts.push(await chartFor(name, r.it.id));
-  const payloads = buildMessages(top, kind, charts, await notifiedRole(ch.guildId), board);
+  for (const r of top) charts.push(await chartFor(kind.chart || name, r.it.id));
+  const payloads = buildMessages(top, kind, charts, await notifiedRole(ch.guildId), board, timeLines(name, top));
 
   // messageId vazio (arranque ou canal novo) significa que os IDs antigos já não contam
   let ids = board.messageId ? [board.messageId, ...(board.extraIds || [])] : [];

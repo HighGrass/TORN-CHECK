@@ -49,7 +49,7 @@ module.exports = {
     const cfg = { start, end, timezone };
     const msg = await channel.send({
       embeds: [new EmbedBuilder().setTitle("🔔 Notified role").setDescription(
-        `Please select how would you like to be notified:\n\n\`\`🟢\`\` Always notified\n\`\`🟠\`\` Notified during day \`\`${start}:00 to ${end}:00\`\`\n\`\`🔴\`\` Never notified — remove the role\n\nYou can always change this later.`)],
+        `Please select how would you like to be notified:\n\n\`\`🟢\`\` Always notified\n\`\`🟠\`\` Notified during the day in Europe \`\`${start}:00 to ${end}:00\`\`\n\`\`🟡\`\` Notified during the day in the USA \`\`${start}:00 to ${end}:00\`\`\n\`\`🔴\`\` Never notified — remove the role\n\nYou can always change this later.`)],
       components: [buildSelectRow(cfg)]
     });
 

@@ -25,8 +25,9 @@ async function clearChannelMessages(channel) {
     const old = batch.filter(message => !recent.has(message.id));
 
     if (recent.size) {
-      const result = await channel.bulkDelete(recent, true);
-      deleted += result.size;
+      // Com uma só mensagem, o bulkDelete falha se ela já tiver sido apagada: não é um erro.
+      try { deleted += (await channel.bulkDelete(recent, true)).size; }
+      catch (error) { if (error.code !== 10008) throw error; }
     }
     for (const message of old.values()) {
       try {

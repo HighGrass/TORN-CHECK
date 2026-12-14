@@ -20,7 +20,8 @@ Score configurável (parâmetros do userscript Torn Market Checker) + canal Top 
 ## Sistema de saldo (balance)
 - `/welcome channel role [emoji] [text]` (mod): publica a mensagem de entrada. Quem reagir recebe a role e fica com perfil.
 - `/link torn_id`: liga o Discord ao Torn (verificado via Discord↔Torn). Pagamentos recebidos antes do link ficam em "unclaimed" e são creditados ao ligar.
-- `/balance [user]`: vê o saldo (ver o de outros: só mods).
+- `/profile [user]`: saldo, conta Torn, plano, convites e atividade (ver o de outros: só mods).
+- Convites: cada 5 convidados verificados = 1 mês de Prime. Requer "Server Members Intent" e a permissão Manage Server.
 - `/balanceadmin add|remove|set|unlink|unclaimed` (mod).
 - Deteção: a cada `PAYMENT_POLL_SECONDS` (30) lê `user?selections=events` da conta dona da `TORN_API_KEY` e credita eventos "X sent you $N". Idempotente (id do evento).
 - `.env` opcional: `BALANCE_LOG_CHANNEL_ID`, `PAYMENT_POLL_SECONDS`.

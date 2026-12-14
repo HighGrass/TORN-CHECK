@@ -6,26 +6,14 @@
 //  2. Ofertas com preço claramente fora do normal (mais de 30% abaixo do preço central) são tratadas
 //     como erros de preço: continuam a poder ser propostas, mas não definem o preço do mercado.
 //  3. O avg é a média das (até) 8 ofertas mais baratas que sobram.
-//  4. O preço de revenda usado nas contas de lucro é o avg do ITEM MARKET (onde se revende), seja a oferta
-//     do Market ou do Bazaar. Assim uma oferta de bazaar barata é comparada com o que vale no Market.
-//     Sem ofertas suficientes no Market usa-se o Market+Bazaar juntos e, por fim, o Torn average.
-const { num } = require('./settings');
-
+//  4. O preço de revenda usado em todas as contas de lucro é o MAIS BAIXO entre o avg do Market, o avg do
+//     Bazaar e o Torn average. Conservador de propósito: uma proposta só pontua alto se der lucro mesmo assim.
+//     Sem avg em nenhuma fonte, juntam-se Market+Bazaar.
 const DEPTH = 8;      // nº máximo de ofertas (as mais baratas que sobram) usadas na média
 const AVG_MIN = 3;    // com menos ofertas que isto o avg não é fiável e não é usado
 const HEAD = 12;      // quantas das mais baratas entram na análise
 const LOW_CUT = 0.7;  // abaixo de 70% do preço central = erro de preço, fica fora da média
 const HIGH_CUT = 1.5; // acima de 150% do preço central também fica fora
-
-// PRICE_REF: market (padrão) = revende no Item Market | lowest = o mais baixo entre Market e Bazaar
-//            (conservador) | torn = só o Torn average
-const MODE = () => { const m = String(process.env.PRICE_REF || 'market').trim().toLowerCase(); return ['market', 'lowest', 'torn'].includes(m) ? m : 'market'; };
-// Com poucos dados (menos de THIN ofertas) e sem confirmação do outro livro, o avg ao vivo não passa deste x o
-// Torn average: protege contra um livro fino e inflacionado. Com dados suficientes, ou confirmados pelo
-// Bazaar, o mercado manda (o Torn average pode estar atrasado quando o preço muda). 0 = sem limite
-const CAP = () => num(process.env.REF_MAX_OVER_TORN, 1.1, 0, 100);
-const THIN = 5;
-const CONFIRM = 0.85; // o avg do Bazaar tem de estar a pelo menos 85% do avg do Market para o confirmar
 
 const byPrice = (a, b) => a.price - b.price;
 const median = (nums) => {
@@ -85,28 +73,16 @@ function prices(it, offer) {
 
 /**
  * Preço de revenda ÚNICO usado em todas as contas de lucro (Profit/unit, Net profit, ROI, score).
- * Devolve { avg, source, live, capped, mode, prices }.
- *  source: 'Market' | 'Bazaar' (modo lowest) | 'Mixed' | 'Torn'
+ * Devolve { avg, source, live, capped, mode, prices }. source: 'Market' | 'Bazaar' | 'Mixed' | 'Torn'
  */
 function reference(it, offer) {
-  const p = prices(it, offer), mode = MODE();
+  const p = prices(it, offer);
   const torn = Number(it.avg) || 0;
-  let pick = null;
-
-  if (mode === 'lowest') {
-    pick = [['Market', p.marketAvg], ['Bazaar', p.bazaarAvg]].filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0] || null;
-  } else if (mode === 'market') {
-    pick = p.marketAvg != null ? ['Market', p.marketAvg] : p.mixedAvg != null ? ['Mixed', p.mixedAvg] : null;
-  }
-
-  if (pick) {
-    const info = { Market: p.marketInfo, Bazaar: p.bazaarInfo, Mixed: p.mixedInfo }[pick[0]];
-    const confirmed = pick[0] !== 'Bazaar' && p.bazaarAvg != null && p.bazaarAvg >= pick[1] * CONFIRM;
-    const cap = CAP();
-    const capped = cap > 0 && torn > 0 && info.used.length < THIN && !confirmed && pick[1] > torn * cap;
-    return { avg: capped ? torn * cap : pick[1], source: pick[0], live: true, capped, mode, prices: p };
-  }
-  return { avg: torn > 0 ? torn : null, source: torn > 0 ? 'Torn' : null, live: false, capped: false, mode, prices: p };
+  const options = [['Market', p.marketAvg], ['Bazaar', p.bazaarAvg]];
+  if (p.marketAvg == null && p.bazaarAvg == null) options.push(['Mixed', p.mixedAvg]);
+  options.push(['Torn', torn > 0 ? torn : null]);
+  const [source, avg] = options.filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0] || [null, null];
+  return { avg, source, live: source != null && source !== 'Torn', capped: false, mode: 'lowest', prices: p };
 }
 
 module.exports = { prices, reference, centerOf, robust, DEPTH, AVG_MIN, AVG_TOP: DEPTH };

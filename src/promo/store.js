@@ -92,7 +92,7 @@ function redeem(userId, guildId, raw) {
 
 /** Escreve no canal de registo (BALANCE_LOG_CHANNEL_ID), se existir. */
 async function logLine(client, text) {
-  const channelId = (process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
+  const channelId = (require("../admin/log").channelId() || process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
   if (!channelId) return;
   const ch = await client.channels.fetch(channelId).catch(() => null);
   if (ch) await ch.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});

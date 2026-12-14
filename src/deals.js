@@ -128,6 +128,7 @@ async function syncItem(name, channel, state, id, item, cfg) {
   } else if (r && await makeRoom(name, channel, state, r.score)) {
     const text = await render(name, r);
     const msg = await channel.send(await message(channel, r, text));
+    require('./stats/channels').recordDeal(r); // contador total-deals
     state.deals[key] = { itemId: id, source: r.o.source, score: r.score, messageId: msg.id, text, checkedAt: checkedAt(r) };
   }
   saveState(name, state);
@@ -169,7 +170,16 @@ const publish = (client, { name, best }) => exclusive(async () => {
   const ids = [...new Set(tracked.concat(best.map((x) => x.id)))];
   const byId = new Map();
   if (ids.length) await data.forEachItem((it) => byId.set(it.id, it), ids);
-  for (const id of ids) await syncItem(name, channel, state, id, byId.get(id) || null, cfg);
+  for (const id of ids) {
+    let item = byId.get(id) || null;
+    // Antes de publicar ou manter uma proposta, confirma-a com dados atuais.
+    if (item && proposals(item, cfg, state).size) {
+      const published = tracked.includes(id);
+      item = await data.freshItem(id, published ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
+      if (!item) continue; // não confirmada: não publica; a já publicada fica para a próxima volta
+    }
+    await syncItem(name, channel, state, id, item, cfg);
+  }
 });
 
 /** Antes de cada verificação, pede dados novos das ofertas publicadas (união de todos os feeds, sem repetir). */

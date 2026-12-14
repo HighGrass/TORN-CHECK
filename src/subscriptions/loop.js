@@ -8,7 +8,7 @@ const TICK_MS = 60_000;
 let timer = null, stopped = false;
 
 async function logLine(client, text) {
-  const channelId = (process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
+  const channelId = (require("../admin/log").channelId() || process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
   if (!channelId) return;
   const ch = await client.channels.fetch(channelId).catch(() => null);
   if (ch) await ch.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});

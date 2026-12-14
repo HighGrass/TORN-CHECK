@@ -23,7 +23,7 @@ function buildSelectRow() {
 
 function buildEmbed() {
   return new EmbedBuilder().setTitle("🛒 Plans").setDescription(
-    `Pick a plan below. The price is taken from your balance (\`/balance\`).\n\n` +
+    `Pick a plan below. The price is taken from your balance (\`/profile\`).\n\n` +
     `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month\n` +
     `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month\n\n` +
     `• Buying the same plan again adds **+1 month**.\n` +
@@ -72,7 +72,7 @@ async function handlePlanSelect(interaction) {
   try { return done(await runPurchase(interaction, planKey)); }
   catch (e) {
     console.error("[plans] purchase:", e);
-    return done("⚠️ Something went wrong with your purchase. You were not charged twice; check `/balance` and try again.");
+    return done("⚠️ Something went wrong with your purchase. You were not charged twice; check `/profile` and try again.");
   }
 }
 

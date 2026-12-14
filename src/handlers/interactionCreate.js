@@ -35,7 +35,7 @@ function createInteractionHandler({ commands, collections }) {
 
       return interaction.reply({
         content: message,
-        ephemeral: true
+        flags: 64 // ephemeral
       }).catch(() => {});
     }
   };

@@ -85,7 +85,7 @@ function render(rows, { shape = 'compact', days = 7, price = 'lowestPrice' } = {
 }
 
 // ---- Vista detalhada (botão "View chart"): mais colunas, mais altura, escala e estatísticas ----
-const MAX_SHAPE = { cols: 16, height: 10, stockHeight: 4 };
+const MAX_SHAPE = { cols: 16, height: 8, stockHeight: 3 };
 const fmtDay = (t) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** Estatísticas de um campo no período (valores reais, sem agrupar em colunas). */

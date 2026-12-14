@@ -14,8 +14,13 @@ let timer = null, stopped = false;
 let queue = Promise.resolve();
 const locked = (fn) => (queue = queue.catch(() => {}).then(fn));
 
-function isDay(cfg, date = new Date()) {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: cfg.timezone }).format(date));
+// Dois "Sometimes": mesmas horas, fusos diferentes. "day" = América, "day_eu" = Europa.
+const EUROPE_TZ = "Europe/Lisbon";
+const usaTz = (cfg) => (/^(America|Pacific)\//.test(cfg.timezone) ? cfg.timezone : "America/New_York");
+const MODES = { day_eu: () => EUROPE_TZ, day: usaTz };
+
+function isDay(cfg, mode = "day", date = new Date()) {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: MODES[mode](cfg) }).format(date));
   return cfg.start < cfg.end ? h >= cfg.start && h < cfg.end : h >= cfg.start || h < cfg.end;
 }
 
@@ -36,7 +41,8 @@ function buildSelectRow(cfg) {
       .setMinValues(1).setMaxValues(1)
       .addOptions(
         { label: "Always", value: "always", emoji: "🟢", description: "Always have the Notified role" },
-        { label: "Sometimes", value: "day", emoji: "🟠", description: `${cfg.start}:00 to ${cfg.end}:00 (${cfg.timezone})` },
+        { label: "Sometimes (Europe)", value: "day_eu", emoji: "🟠", description: `${cfg.start}:00 to ${cfg.end}:00 (${EUROPE_TZ})` },
+        { label: "Sometimes (USA)", value: "day", emoji: "🟡", description: `${cfg.start}:00 to ${cfg.end}:00 (${usaTz(cfg)})` },
         { label: "Never", value: "off", emoji: "🔴", description: "Remove the Notified role" }
       )
   );
@@ -49,7 +55,7 @@ async function handleNotifySelect(interaction) {
   const cfg = await store.getConfigByMessage(interaction.message.id);
   if (!cfg) return done("⚠️ This message is no longer active. Ask a moderator to post it again.");
   const choice = interaction.values[0];
-  if (!["always", "day", "off"].includes(choice)) return;
+  if (!["always", "day", "day_eu", "off"].includes(choice)) return;
   const guild = interaction.guild;
   const user = interaction.user;
 
@@ -77,7 +83,7 @@ async function handleNotifySelect(interaction) {
       } else {
         // grava primeiro: se a role falhar, a escolha não se perde
         await store.saveSubscriber(guild.id, user.id, choice);
-        await setRole(guild, user.id, cfg.roleId, choice === "always" || isDay(cfg));
+        await setRole(guild, user.id, cfg.roleId, choice === "always" || isDay(cfg, choice));
       }
     });
   } catch (e) {
@@ -87,32 +93,39 @@ async function handleNotifySelect(interaction) {
 
   return done(choice === "off" ? "🔴 You will no longer be notified."
     : choice === "always" ? "🟢 You now be notified at all times."
-    : `🟠 You'll be notified from ${cfg.start}:00 to ${cfg.end}:00 (${cfg.timezone}).`);
+    : `${choice === "day_eu" ? "🟠" : "🟡"} You'll be notified from ${cfg.start}:00 to ${cfg.end}:00 (${MODES[choice](cfg)}).`);
 }
 
 // Só trabalha quando muda de dia para noite (ou o contrário): uma consulta e um loop.
 async function syncGuild(client, guildId) {
   const cfg = await store.getConfig(guildId);
   if (!cfg) return;
-  const on = isDay(cfg);
-  if (cfg.applied === on) return;
+  const applied = { ...cfg.applied };
+  let guild;
+  for (const mode of Object.keys(MODES)) {
+    const on = isDay(cfg, mode);
+    if (applied[mode] === on) continue;
 
-  const guild = await client.guilds.fetch(guildId);
-  const users = await store.daySubscribers(guildId);
-  const gone = [];
-  let failed = 0;
-  for (let i = 0; i < users.length; i += BATCH) {
-    await Promise.all(users.slice(i, i + BATCH).map(async ({ userId }) => {
-      try { await setRole(guild, userId, cfg.roleId, on); }
-      catch (e) {
-        if (e.code === 10007 || e.code === 10013) gone.push(userId); // saiu do servidor
-        else { failed++; console.error(`[notify] ${userId}:`, e.message); }
-      }
-    }));
+    guild ||= await client.guilds.fetch(guildId);
+    const users = await store.daySubscribers(guildId, mode);
+    const gone = [];
+    let failed = 0;
+    for (let i = 0; i < users.length; i += BATCH) {
+      await Promise.all(users.slice(i, i + BATCH).map(async ({ userId }) => {
+        try { await setRole(guild, userId, cfg.roleId, on); }
+        catch (e) {
+          if (e.code === 10007 || e.code === 10013) gone.push(userId); // saiu do servidor
+          else { failed++; console.error(`[notify] ${userId}:`, e.message); }
+        }
+      }));
+    }
+    if (gone.length) await store.removeSubscribers(guildId, gone);
+    if (!failed) { // com falhas, tenta de novo no próximo minuto
+      applied[mode] = on;
+      await store.setApplied(guildId, applied);
+    }
+    console.log(`[notify] ${mode}: role ${on ? "dada" : "retirada"}: ${users.length - gone.length - failed} ok, ${failed} falhas.`);
   }
-  if (gone.length) await store.removeSubscribers(guildId, gone);
-  if (!failed) await store.setApplied(guildId, on); // com falhas, tenta de novo no próximo minuto
-  console.log(`[notify] Role ${on ? "dada" : "retirada"}: ${users.length - gone.length - failed} ok, ${failed} falhas.`);
 }
 
 function startNotifyLoop(client) {

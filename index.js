@@ -21,6 +21,25 @@ const { handleReactionAdd } = require("./src/balance/welcome");
 // ---- Role Notified ----
 const notifyStore = require("./src/notify/notifyStore");
 const { handleNotifySelect, SELECT_ID, startNotifyLoop, stopNotifyLoop } = require("./src/notify/notifyRole");
+// ---- Planos (subscrições) ----
+const subsStore = require("./src/subscriptions/store");
+const { handlePlanSelect, SELECT_ID: PLAN_SELECT_ID } = require("./src/subscriptions/ui");
+const { startPlanLoop, stopPlanLoop } = require("./src/subscriptions/loop");
+// ---- Convites ----
+const inviteStore = require("./src/invites/store");
+const { startInviteTracking } = require("./src/invites/tracker");
+// ---- Giveaways ----
+const giveawayStore = require("./src/giveaways/store");
+const giveawayUi = require("./src/giveaways/ui");
+// ---- Administração ----
+const adminLog = require("./src/admin/log");
+const adminWords = require("./src/admin/words");
+const warnings = require("./src/admin/warnings");
+const { startModeration } = require("./src/admin/moderation");
+const { startLedgerLog, stopLedgerLog } = require("./src/admin/ledger");
+const { startFreeRoleLoop, stopFreeRoleLoop } = require("./src/subscriptions/freeRole");
+const statsChannels = require("./src/stats/channels");
+const { autoDefer } = require("./src/autoDefer");
 const boardCommands = [
   require("./src/commands/score"),
   require("./src/commands/top"),
@@ -67,7 +86,8 @@ async function main() {
   const mongo = new MongoClient(process.env.MONGODB_URI, {
     serverSelectionTimeoutMS: 15000,
     connectTimeoutMS: 15000,
-    maxPoolSize: 5
+    maxPoolSize: 5,
+    socketTimeoutMS: 45000 // sem isto, uma ligação morta pode deixar a recolha parada para sempre
   });
   await mongo.connect();
   console.log("MongoDB connected.");
@@ -81,6 +101,13 @@ async function main() {
 
   await balanceStore.init(db);
   await notifyStore.init(db);
+  await subsStore.init(db);
+  await inviteStore.init(db);
+  await giveawayStore.init(db);
+  await adminLog.init(db);
+  await adminWords.init(db);
+  await warnings.init(db);
+  statsChannels.init(db);
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
@@ -92,16 +119,38 @@ async function main() {
   boardCommands.forEach(cmd => addCommand(commands, cmd));
 
   const client = new Client({
-    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessageReactions],
-    partials: [Partials.Message, Partials.Channel, Partials.Reaction],
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessageReactions, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildInvites, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.GuildMember],
     // O bot não precisa de guardar mensagens antigas em memória
-    makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 10 })
+    makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 10,
+      UserManager: { maxSize: 50, keepOverLimit: u => u.id === u.client.user.id },
+      GuildMemberManager: { maxSize: 50, keepOverLimit: m => m.id === m.client.user.id }
+    })
   });
 
+  adminLog.start(client);
+  adminLog.forwardErrors();
+  startModeration(client);
+
+  // Diagnóstico: memória e bloqueios. Acima de ~2 s de bloqueio, o Discord começa a não receber resposta.
+  const lag = require("node:perf_hooks").monitorEventLoopDelay({ resolution: 50 });
+  lag.enable();
+  setInterval(() => {
+    const m = process.memoryUsage(), mb = (n) => Math.round(n / 1048576);
+    console.log(`[saúde] memória ${mb(m.rss)} MB (heap ${mb(m.heapUsed)} MB) · maior bloqueio ${Math.round(lag.max / 1e6)} ms`);
+    lag.reset();
+  }, 60_000).unref();
+
   client.once("clientReady", async () => {
+    startLedgerLog();
     console.log(`Discord bot online as ${client.user.tag}`);
     startPaymentLoop(client); // independente da limpeza dos canais abaixo
     startNotifyLoop(client);
+    startPlanLoop(client);
+    startFreeRoleLoop(client);
+    statsChannels.startStatsLoop(client);
+    giveawayUi.startGiveawayLoop(client);
+    startInviteTracking(client).catch(e => console.error("[invites]", e.message));
     let cleanupOk = true;
     try {
       // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
@@ -137,9 +186,24 @@ async function main() {
   const baseHandler = createInteractionHandler({ commands, collections });
 
   client.on("interactionCreate", async interaction => {
+    // Diagnóstico temporário: confirma que o clique chegou e com que atraso.
+    if (!interaction.isAutocomplete()) console.log(`[interação] ${interaction.commandName || interaction.customId} recebida ${Date.now() - interaction.createdTimestamp} ms depois do clique (pid ${process.pid})`);
+    if (!(await autoDefer(interaction))) return;
     // Botões do Top/Trends, autocomplete e comandos do sistema Top/Score/Item.
     // Tudo o resto segue para o handler que já tinhas.
     try {
+      if (interaction.isButton() && interaction.customId.startsWith(warnings.PREFIX)) {
+        await warnings.handleButton(interaction);
+        return;
+      }
+      if (interaction.isButton() && interaction.customId === giveawayUi.BUTTON_ID) {
+        await giveawayUi.handleJoin(interaction);
+        return;
+      }
+      if (interaction.isStringSelectMenu() && interaction.customId === PLAN_SELECT_ID) {
+        await handlePlanSelect(interaction);
+        return;
+      }
       if (interaction.isStringSelectMenu() && interaction.customId === SELECT_ID) {
         await handleNotifySelect(interaction);
         return;
@@ -188,6 +252,11 @@ async function main() {
     stopCycle();
     stopPaymentLoop();
     stopNotifyLoop();
+    stopPlanLoop();
+    stopFreeRoleLoop();
+    statsChannels.stopStatsLoop();
+    giveawayUi.stopGiveawayLoop();
+    stopLedgerLog();
     await client.destroy();
     await mongo.close();
     process.exit(0);

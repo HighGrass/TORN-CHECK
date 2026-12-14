@@ -21,4 +21,4 @@ function createStore(name) {
   return { getBoard, saveBoard };
 }
 
-module.exports = { ...createStore('board-state.json'), trends: createStore('trends-state.json') };
+module.exports = { ...createStore('board-state.json'), trends: createStore('trends-state.json'), prime: createStore('prime-board-state.json'), primeTrends: createStore('prime-trends-state.json') };

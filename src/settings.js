@@ -17,5 +17,5 @@ module.exports = {
   // converte um intervalo base (segundos) em milissegundos, ajustado à velocidade
   everyMs: (seconds) => seconds * 1000 / speed(),
   // intervalo base de atualização do Top e do Trends
-  boardSeconds: () => num(process.env.CYCLE_SECONDS, 60, 30, 3600),
+  boardSeconds: () => num(process.env.CYCLE_SECONDS, 300, 30, 3600),
 };

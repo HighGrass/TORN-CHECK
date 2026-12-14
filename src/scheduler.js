@@ -47,7 +47,7 @@ const lastRun = new Map();
 const due = (key, period) => Date.now() - (lastRun.get(key) || 0) >= period - 1000;
 
 async function runCycle(client) {
-  const boardPeriod = everyMs(boardSeconds());
+  const boardPeriod = boardSeconds() * 1000; // 5 min, independente do SPEED
   const boardNames = Object.keys(BOARDS)
     .filter((n) => BOARDS[n].store.getBoard().channelId && due(n, boardPeriod));
   const feedNames = deals.FEEDS
@@ -77,7 +77,7 @@ function startCycle(client) {
     const started = Date.now();
     await runCycle(client).catch((e) => console.error('[cycle]', e.message));
     if (stopped) return;
-    const periods = [everyMs(boardSeconds())].concat(deals.FEEDS
+    const periods = [boardSeconds() * 1000].concat(deals.FEEDS
       .map((n) => deals.getState(n))
       .filter((s) => s.channelId)
       .map((s) => everyMs(s.interval)));

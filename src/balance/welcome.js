@@ -1,6 +1,7 @@
 // Mensagem de entrada: reagir => recebe a role e cria o perfil.
 const store = require("./store");
 const torn = require("./torn");
+const invites = require("../invites/store");
 
 // Aceita emoji unicode ou custom (<:nome:id>) e devolve { key, display }
 function parseEmoji(input) {
@@ -45,6 +46,34 @@ async function handleReactionAdd(reaction, user) {
   }
 }
 
+async function rewardInviter(invitee) {
+  const r = await invites.creditInvite(invitee.id);
+  if (!r) return;
+  await require("../admin/log").log(`🤝 <@${invitee.id}> verified. <@${r.inviterId}> now has ${r.count} verified invite(s)` +
+    (r.reward ? ` and earned ${r.reward.months} month(s) of Prime.` : "."));
+  const inviter = await invitee.client.users.fetch(r.inviterId).catch(() => null);
+  if (!inviter) return;
+  // A role do Prime é dada pelo loop dos planos (até 1 minuto).
+  await inviter.send(`🎉 ${invitee.username} verified with your invite. Verified invites: **${r.count}**.` +
+    (r.reward ? `\n💎 You earned **${r.reward.months} month(s) of Prime**!` : "")).catch(() => {});
+}
+
+// Quem saiu e voltou recupera a role do plano ainda ativo; sem plano recebe o Free Plan.
+async function restorePlanRoles(guild, userId, verifiedRoleId) {
+  const subs = require("../subscriptions/store");
+  const hasPlan = await subs.withUserLock(userId, async () => {
+    const sub = await subs.get(userId);
+    if (!sub || sub.expiresAt <= new Date()) return false;
+    try { await require("../subscriptions/roles").applyPlanRole(guild, userId, sub.plan); }
+    catch (e) { await subs.markRolePending(userId); throw e; } // o loop dos planos volta a tentar
+    return true;
+  });
+  if (!hasPlan) {
+    const member = await guild.members.fetch({ user: userId, force: true });
+    await require("../subscriptions/freeRole").syncMember(member, verifiedRoleId);
+  }
+}
+
 async function processWelcome(reaction, user, cfg) {
   const guild = reaction.message.guild;
   const member = await guild.members.fetch(user.id).catch(() => null);
@@ -81,9 +110,14 @@ async function processWelcome(reaction, user, cfg) {
   try { await member.roles.add(cfg.roleId, "Balance system registration"); }
   catch (e) { console.error("[balance] Não consegui dar a role:", e.message); }
 
+  // Conta o convite (só tem efeito uma vez, na primeira verificação do convidado).
+  await rewardInviter(user).catch((e) => console.error("[invites] reward:", e.message));
+
+  await restorePlanRoles(guild, user.id, cfg.roleId).catch((e) => console.error("[plans] repor roles:", e.message));
+
   if (existing) return; // já tinha perfil: não volta a enviar a DM
 
-  await user.send("✅ Your balance profile was created and linked to your Torn account. Send money to the bot's Torn account and it will be credited automatically. Use `/balance` to check it.").catch(() => {});
+  await user.send("✅ Your balance profile was created and linked to your Torn account. Send money to the bot's Torn account and it will be credited automatically. Use `/profile` to check it.").catch(() => {});
 }
 
 module.exports = { handleReactionAdd, parseEmoji, reject, TORN_DISCORD_INVITE };

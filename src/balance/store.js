@@ -165,6 +165,7 @@ const recentLedger = (discordId, limit = 5) => col.ledger.find({ discordId }).so
 
 // ---- config da mensagem de entrada ----
 const saveWelcome = (guildId, cfg) => col.config.updateOne({ _id: guildId }, { $set: { ...cfg, guildId } }, { upsert: true });
+const getWelcomeByGuild = (guildId) => col.config.findOne({ _id: guildId });
 const getWelcomeByMessage = (messageId) => col.config.findOne({ messageId });
 
 // ---- cursor do poller ----
@@ -173,5 +174,5 @@ const setCursor = (cursor) => col.state.updateOne({ _id: "payments" }, { $set: {
 
 module.exports = {
   init, atomically, debit, credit, getDb, getProfile, getProfileByTorn, ensureProfile, recordPayment, linkTorn, unlink, adjust,
-  listUnclaimed, recentLedger, saveWelcome, getWelcomeByMessage, getCursor, setCursor
+  listUnclaimed, recentLedger, saveWelcome, getWelcomeByGuild, getWelcomeByMessage, getCursor, setCursor
 };

@@ -8,7 +8,7 @@ const fmt = (n) => Number(n).toLocaleString("en-US");
 let timer = null, stopped = false, running = false;
 
 async function notify(client, p, result) {
-  const channelId = (process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
+  const channelId = (require("../admin/log").channelId() || process.env.BALANCE_LOG_CHANNEL_ID || "").trim();
   const who = `${p.tornName || "Unknown"} [${p.tornId ?? "anonymous"}]`;
   let line;
   if (result.status === "credited") line = `💰 **$${fmt(p.amount)}** from ${who} credited to <@${result.discordId}>. New balance: **$${fmt(result.balance)}**`;

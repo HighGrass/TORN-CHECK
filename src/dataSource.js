@@ -194,16 +194,26 @@ async function marketStep(ids, key) {
     status.processed++; status.lastItemName = it.name;
   } catch (e) {
     status.errors++;
-    console.error(`[data] item ${id}: ${e.message}`);
+    (e.code === 17 || e.name === 'TimeoutError' ? console.warn : console.error)(`[data] item ${id}: ${e.message}`); // 17 = falha temporária do Torn: não vai para o canal de administração
     if ([2, 8, 9, 13, 16, 18].includes(e.code)) await sleep(60000); // chave inválida / bloqueio
   }
 }
 
+// Vigia: se a recolha ficar presa (ligação morta, pedido que nunca responde), arranca uma nova.
+const STALL_MS = 3 * 60_000;
+let generation = 0, lastBeat = Date.now(), step = 'a arrancar';
+
 async function marketLoop() {
-  for (;;) {
+  const mine = ++generation; // uma volta antiga que acorde mais tarde termina sozinha
+  while (mine === generation) {
     try {
+      lastBeat = Date.now();
       const key = KEY();
-      await marketStep(await getIds(key), key);
+      step = 'lista de itens';
+      const ids = await getIds(key);
+      step = 'recolha de um item';
+      await marketStep(ids, key);
+      step = 'gravação do estado';
       await db.state.updateOne({ _id: 'collector' },
         { $set: { ...status, status: 'running', lastProgressAt: new Date() } }, { upsert: true });
     } catch (e) {
@@ -211,6 +221,15 @@ async function marketLoop() {
       await sleep(30000);
     }
   }
+}
+
+function watchMarketLoop() {
+  setInterval(() => {
+    if (Date.now() - lastBeat < STALL_MS) return;
+    console.error(`[recolha] parada há ${Math.round((Date.now() - lastBeat) / 60000)} min em "${step}". A arrancar de novo.`);
+    lastBeat = Date.now();
+    marketLoop();
+  }, 60_000).unref();
 }
 
 async function bazLoop() {
@@ -230,7 +249,7 @@ async function bazLoop() {
       } else if (e.status === 401 && bazKey() && !bazKeyBad) {
         bazKeyBad = true;
         console.error('[baz] WEAV3R_KEY rejected (401): using the anonymous limit');
-      } else console.error(`[baz] item ${id}: ${e.message}`);
+      } else (e.name === 'TimeoutError' ? console.warn : console.error)(`[baz] item ${id}: ${e.message}`);
     }
     await sleep(Math.ceil(60000 / bazMax()));
   }
@@ -245,7 +264,21 @@ async function startFetcher(collections) {
   }
   console.log(`[data] ${fetchedAt.size} items found in the database`);
   marketLoop();
+  watchMarketLoop();
   if (BAZ_ON()) bazLoop();
+  reportHealth();
+}
+
+// De 5 em 5 minutos: a recolha está a andar? Sem dados recentes, os Top e os canais de propostas ficam vazios.
+function reportHealth() {
+  let done = 0, failed = 0;
+  setInterval(() => {
+    const ok = status.processed - done, errors = status.errors - failed;
+    done = status.processed; failed = status.errors;
+    const recent = [...fetchedAt.values()].filter((at) => Date.now() - at <= MAX_AGE_MS()).length;
+    const line = `[recolha] ${ok} itens nos últimos 5 min · ${errors} erros · ${recent} de ${list.ids.length || fetchedAt.size} com dados recentes`;
+    (ok ? console.log : console.error)(line); // parada: vai também para o canal de administração
+  }, 5 * 60_000).unref();
 }
 
 // junta as ofertas de bazaar (com preço plausível) às do Item Market
@@ -286,6 +319,48 @@ async function getItem(id) {
   return doc && doc.market ? fromDoc(doc, Date.now(), MAX_AGE_MS()) : null;
 }
 
+// ---- Confirmação antes de publicar ----
+const checking = new Map(); // id -> confirmação em curso (os vários canais partilham o mesmo pedido)
+
+async function confirm(id, maxAge) {
+  const doc = await db.latest.findOne({ itemId: id });
+  const old = (d) => !d || Date.now() - d.at > maxAge;
+  let market = doc?.market, baz = doc?.bazaar;
+  if (old(market)) {
+    market = await fetchItem(id, KEY());
+    if (!(market.avg > 0)) return null;
+    await saveMarket(market);
+  }
+  if (!BAZ_ON()) baz = null;
+  else if (old(baz)) {
+    baz = null; // se não der para confirmar, as ofertas de bazaar antigas não são usadas
+    if (Date.now() >= bazBlockUntil) {
+      try {
+        baz = { at: Date.now(), list: await fetchBazaar(id) };
+        await saveBazaar(id, baz);
+      } catch (e) {
+        if (e.status === 429) bazBlockUntil = Date.now() + BAZ_BLOCK_MS();
+        console.warn(`[confirmar] bazaar ${id}: ${e.message}`);
+      }
+    }
+  }
+  return fromDoc({ market, bazaar: baz }, Date.now(), MAX_AGE_MS());
+}
+
+/** O item com dados com menos de `maxAge` ms (pede-os agora se preciso), ou null se não der para confirmar. */
+function freshItem(id, maxAge) {
+  id = Number(id);
+  if (!checking.has(id)) {
+    checking.set(id, confirm(id, maxAge)
+      .catch((e) => { console.warn(`[confirmar] item ${id}: ${e.message}`); return null; })
+      .finally(() => checking.delete(id)));
+  }
+  return checking.get(id);
+}
+
+// Proposta nova: dados de há 1 minuto no máximo. Já publicada: volta a confirmar de 5 em 5.
+const NEW_MAX_MS = 60_000, SHOWN_MAX_MS = 5 * 60_000;
+
 /** Registos guardados de um item desde `since` (para os gráficos). */
 const itemHistory = (id, since) => getItemHistory(db.snapshots, id, since);
 
@@ -298,4 +373,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };
+module.exports = { freshItem, NEW_MAX_MS, SHOWN_MAX_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };
