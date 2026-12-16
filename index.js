@@ -39,6 +39,7 @@ const { startModeration } = require("./src/admin/moderation");
 const { startLedgerLog, stopLedgerLog } = require("./src/admin/ledger");
 const { startFreeRoleLoop, stopFreeRoleLoop } = require("./src/subscriptions/freeRole");
 const statsChannels = require("./src/stats/channels");
+const discordScan = require("./src/discordScan");
 const { autoDefer } = require("./src/autoDefer");
 const boardCommands = [
   require("./src/commands/score"),
@@ -107,6 +108,7 @@ async function main() {
   await adminLog.init(db);
   await adminWords.init(db);
   await warnings.init(db);
+  await discordScan.init(db);
   statsChannels.init(db);
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
@@ -157,6 +159,7 @@ async function main() {
     statsChannels.startStatsLoop(client);
     giveawayUi.startGiveawayLoop(client);
     startInviteTracking(client).catch(e => console.error("[invites]", e.message));
+    discordScan.start();
     let cleanupOk = true;
     try {
       // Limpa primeiro os canais de notificações para não misturar mensagens de sessões anteriores.
@@ -265,6 +268,7 @@ async function main() {
     statsChannels.stopStatsLoop();
     giveawayUi.stopGiveawayLoop();
     stopLedgerLog();
+    discordScan.stop();
     await client.destroy();
     await mongo.close();
     process.exit(0);
