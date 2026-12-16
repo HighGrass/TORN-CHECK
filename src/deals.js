@@ -159,7 +159,7 @@ function collector(name, cfg, periodMs) {
 }
 
 /** Atualiza o canal de um feed com o que o collector encontrou. */
-const publish = (client, { name, best }) => exclusive(async () => {
+const publish = (client, { name, best }, verified = null) => exclusive(async () => {
   const state = getState(name);
   if (!state.channelId) return;
   const channel = await client.channels.fetch(state.channelId).catch(() => null);
@@ -175,7 +175,9 @@ const publish = (client, { name, best }) => exclusive(async () => {
     // Antes de publicar ou manter uma proposta, confirma-a com dados atuais.
     if (item && proposals(item, cfg, state).size) {
       const published = tracked.includes(id);
-      item = await data.freshItem(id, published ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
+      // Com `verified` (ciclo do scheduler) a oferta já foi confirmada uma única vez para todos os canais.
+      item = verified && verified.has(id) ? verified.get(id)
+        : await data.freshItem(id, published ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
       if (!item) continue; // não confirmada: não publica; a já publicada fica para a próxima volta
     }
     await syncItem(name, channel, state, id, item, cfg);

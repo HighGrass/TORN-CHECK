@@ -5,6 +5,7 @@ const { buildChartView, parseChartId } = require('./chartView');
 const { buildDetail } = require('./detail');
 const { load } = require('./configStore');
 const { addChart } = require('./chartService');
+const { requirePrime } = require('./primeAccess');
 
 /** Botão "See more" de uma proposta do Top/Trends: detalhe privado. */
 async function handleButton(i) {
@@ -19,12 +20,14 @@ async function handleButton(i) {
 }
 
 /**
- * Botão "View chart". Na mensagem do canal abre uma resposta privada; os botões dessa resposta
+ * Botão "View chart" (só Prime). Na mensagem do canal abre uma resposta privada; os botões dessa resposta
  * (período e preço) editam-na no lugar.
  */
 async function handleChart(i) {
   const { itemId, days, price, inPlace } = parseChartId(i.customId.slice(CHART_ID.length));
   if (inPlace) await i.deferUpdate(); else await i.deferReply({ flags: MessageFlags.Ephemeral });
+  // Só Prime. Verifica também nos botões de período/preço, caso o plano tenha expirado entretanto.
+  if (!(await requirePrime(i))) return;
   return i.editReply(await buildChartView(itemId, days, price));
 }
 

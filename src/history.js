@@ -8,13 +8,18 @@ const KEEP_MS = 8 * DAY;
 
 // Lê o ficheiro item a item e reduz logo cada série: um ficheiro antigo e grande
 // (amostras de 30 em 30 min) nunca fica inteiro em memória como objetos.
+// Leitura e escrita são assíncronas e cedem o event loop, para nunca atrasarem comandos do Discord.
 const H = {};
 let dirty = false;
+let loaded = false;
+let flushing = false;
+const yieldLoop = () => new Promise((r) => setImmediate(r));
 
-function load() {
-  let text;
-  try { text = fs.readFileSync(FILE, 'utf8'); } catch { return; }
+async function load() {
+  let text = '';
+  try { text = await fs.promises.readFile(FILE, 'utf8'); } catch { /* sem ficheiro: começa vazio */ }
   const series = /"(\d+)":(\[(?:\[[^\[\]]*\],?)*\])/g;
+  let n = 0;
   for (let m; (m = series.exec(text));) {
     let all;
     try { all = JSON.parse(m[2]); } catch { continue; }
@@ -25,14 +30,29 @@ function load() {
       return true;
     });
     if (H[m[1]].length !== all.length) dirty = true;
+    if (++n % 50 === 0) await yieldLoop(); // dá a vez a outras tarefas a cada 50 séries
   }
+  loaded = true;
 }
-load();
+/** Resolve quando o histórico está carregado. A recolha só começa depois, para não misturar dados. */
+const ready = load().catch((e) => { console.error('[history] falha a carregar:', e.message); loaded = true; });
 
-function flush() { if (!dirty) return; try { fs.writeFileSync(FILE, JSON.stringify(H)); dirty = false; } catch { } }
+// Só grava depois de carregar: gravar um histórico a meio apagava dados.
+async function flush() {
+  if (!dirty || !loaded || flushing) return;
+  flushing = true;
+  try {
+    const tmp = FILE + '.tmp';
+    await fs.promises.writeFile(tmp, JSON.stringify(H));
+    await fs.promises.rename(tmp, FILE); // troca atómica: um corte a meio não corrompe o ficheiro
+    dirty = false;
+  } catch (e) { console.error('[history] falha a gravar:', e.message); }
+  finally { flushing = false; }
+}
+// Única gravação síncrona: ao sair, o processo não espera por operações assíncronas.
+function flushSync() { if (!dirty || !loaded) return; try { fs.writeFileSync(FILE, JSON.stringify(H)); dirty = false; } catch { } }
 setInterval(flush, 5 * 60000).unref();
-process.on('exit', flush);
-process.on('SIGINT', () => { flush(); process.exit(0); });
+process.on('exit', flushSync);
 
 function record(id, avg) {
   if (!(avg > 0)) return;
@@ -67,4 +87,4 @@ function metrics(id) {
   return out;
 }
 
-module.exports = { record, metrics };
+module.exports = { record, metrics, ready };

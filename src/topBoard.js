@@ -10,8 +10,7 @@ const CHART_ID = 'tmcd:chart:';
 
 const { prices, avgText, refLabel, unitProfit, unitText, arrow, money, signed, sg, bar, row, block, gapText, wallText } = require('./detail');
 
-/** Melhor proposta (maior score, lucro líquido > 0) de UM item. */
-function bestProposal(it, cfg, includeLosses = false) {
+function computeBest(it, cfg, includeLosses) {
   let best = null;
   for (const l of it.listings || []) {
     const o = enrich(it, l, cfg.settings);
@@ -20,6 +19,20 @@ function bestProposal(it, cfg, includeLosses = false) {
     if (!best || score > best.score) best = { it, o, score };
   }
   return best;
+}
+
+// Guarda o resultado por (config, item). No scan, `build()` recebe os itens já guardados mais o novo:
+// sem isto, cada item novo obrigava a voltar a pontuar os ~10 anteriores, em todos os canais.
+// As chaves são objetos (WeakMap): quando o scan acaba e larga os itens, a memória é libertada sozinha.
+const bestMemo = new WeakMap(); // cfg -> WeakMap(item -> melhor proposta)
+
+/** Melhor proposta (maior score, lucro líquido > 0) de UM item. */
+function bestProposal(it, cfg, includeLosses = false) {
+  if (includeLosses) return computeBest(it, cfg, true);
+  let byItem = bestMemo.get(cfg);
+  if (!byItem) bestMemo.set(cfg, byItem = new WeakMap());
+  if (!byItem.has(it)) byItem.set(it, computeBest(it, cfg, false));
+  return byItem.get(it);
 }
 
 /** Calcula o Top N: no máximo UMA proposta por item (a melhor). */
@@ -114,6 +127,9 @@ function timeLines(name, top) {
   return lines;
 }
 
+/** IDs dos itens que este canal está a mostrar agora. */
+const shownIds = (name) => new Set([...(found.get(name)?.keys() || [])].map((k) => Number(k.split(':')[0])));
+
 /** Mensagem 0 = introdução; depois uma mensagem por proposta, todas com a menção. */
 function buildMessages(top, board, charts, roleId, state, times) {
   const embed = (text) => new EmbedBuilder().setColor(0x2ecc71).setDescription(text);
@@ -175,7 +191,7 @@ BOARDS.trendsprime = {
  * Atualiza (ou cria) a mensagem no canal configurado com /top channel ou /trends channel.
  * Devolve { ok, reason?, count? }.
  */
-async function refreshTop(client, items, name = 'top') {
+async function refreshTop(client, items, name = 'top', verified = null) {
   const kind = BOARDS[name];
   const { getBoard, saveBoard } = kind.store;
   const board = getBoard();
@@ -189,7 +205,9 @@ async function refreshTop(client, items, name = 'top') {
   const confirmed = [];
   for (const r of kind.build(items)) {
     const wasShown = shown.has(r.it.id);
-    const fresh = await data.freshItem(r.it.id, wasShown ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
+    // Com `verified` (ciclo do scheduler) a proposta já foi confirmada uma única vez para todos os canais.
+    const fresh = verified && verified.has(r.it.id) ? verified.get(r.it.id)
+      : await data.freshItem(r.it.id, wasShown ? data.SHOWN_MAX_MS : data.NEW_MAX_MS);
     if (fresh) confirmed.push(fresh);
     else if (wasShown) confirmed.push(r.it); // falha passageira: a que já lá está mantém-se
   }
@@ -238,4 +256,4 @@ async function clearBoard(client, unlink, name = 'top') {
   saveBoard(unlink ? { guildId: '', channelId: '', messageId: '', extraIds: [], lastUpdate: 0, lastCount: 0 } : { messageId: '', extraIds: [] });
 }
 
-module.exports = { introMessage, moreRow, headline, proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, BOARDS, MORE_ID, CHART_ID };
+module.exports = { introMessage, moreRow, headline, proposalBlock, refreshTop, clearBoard, buildTop, buildTrends, bestProposal, shownIds, BOARDS, MORE_ID, CHART_ID };

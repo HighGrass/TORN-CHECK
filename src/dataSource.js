@@ -13,7 +13,7 @@ const RAW = () => String(process.env.ITEM_IDS || '').trim();
 const isAll = () => !RAW() || /^all$/i.test(RAW());
 const { num } = settings;
 const MIN_VALUE = () => num(process.env.MIN_VALUE, 0, 0, Infinity);                      // ignora itens abaixo deste valor de mercado
-const MAX_AGE_MS = () => num(process.env.MAX_AGE_MIN, 45, 5, 1440) * 60000;              // dados mais velhos saem do Top
+const MAX_AGE_MS = () => num(process.env.MAX_AGE_MIN, 60, 5, 1440) * 60000;              // dados mais velhos saem do Top (1 hora)
 const LIST_TTL_MS = 24 * 3600 * 1000;
 
 // ---- Bazaars (weav3r.dev) ----
@@ -257,7 +257,8 @@ async function bazLoop() {
 
 /** Carrega o que está na BD e arranca a recolha. */
 async function startFetcher(collections) {
-  db = collections;
+  db = collections; // definido de imediato: os comandos já podem ler a BD enquanto o resto carrega
+  await history.ready; // histórico lido em segundo plano, antes de a recolha escrever nele
   const fields = { projection: { _id: 0, itemId: 1, 'market.name': 1, 'market.at': 1 } };
   for await (const doc of db.latest.find({}, fields)) {
     if (doc.market) { fetchedAt.set(doc.itemId, doc.market.at); names.set(doc.itemId, doc.market.name); }
@@ -360,6 +361,7 @@ function freshItem(id, maxAge) {
 
 // Proposta nova: dados de há 1 minuto no máximo. Já publicada: volta a confirmar de 5 em 5.
 const NEW_MAX_MS = 60_000, SHOWN_MAX_MS = 5 * 60_000;
+const RECHECK_MS = 30_000; // ofertas já publicadas nos deals: dados com mais de 30 s são pedidos de novo
 
 /** Registos guardados de um item desde `since` (para os gráficos). */
 const itemHistory = (id, since) => getItemHistory(db.snapshots, id, since);
@@ -373,4 +375,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { freshItem, NEW_MAX_MS, SHOWN_MAX_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };
+module.exports = { freshItem, NEW_MAX_MS, SHOWN_MAX_MS, RECHECK_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };

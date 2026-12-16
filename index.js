@@ -113,7 +113,13 @@ async function main() {
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
 
   // Único ponto de recolha de dados: tudo o resto lê o que ele guarda.
-  await startFetcher(collections);
+  // Arranca em segundo plano (não se espera por ele): o bot entra no Discord primeiro.
+  // `db` fica definido de imediato; o resto (histórico, índice de itens) carrega sem bloquear.
+  const fetcherStarted = startFetcher(collections);
+  fetcherStarted.catch(error => {
+    console.error("Fatal: a recolha não arrancou:", error);
+    process.exit(1);
+  });
 
   const commands = loadCommands();
   boardCommands.forEach(cmd => addCommand(commands, cmd));
@@ -240,8 +246,10 @@ async function main() {
     return baseHandler(interaction);
   });
 
-  await deployCommands(commands);
+  // Primeiro entra no Discord (os comandos já registados passam a responder);
+  // o registo dos comandos, que é só um pedido REST, corre a seguir.
   await client.login(process.env.DISCORD_TOKEN);
+  await deployCommands(commands);
 
   let shuttingDown = false;
   const shutdown = async () => {

@@ -4,7 +4,7 @@ const { tornSlot, tornTooMany } = require("../tornLimit");
 const KEY = () => (process.env.TORN_API_KEY || "").trim();
 
 async function tornGet(url, params = {}) {
-  await tornSlot();
+  await tornSlot(true); // prioritário: pagamentos e ações de utilizadores passam à frente da recolha
   const qs = new URLSearchParams({ ...params, key: KEY() });
   const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}${qs}`, { signal: AbortSignal.timeout(15000) });
   if (res.status === 429) { tornTooMany(); throw new Error("Torn API: HTTP 429"); }
