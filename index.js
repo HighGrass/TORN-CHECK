@@ -39,6 +39,7 @@ const { startModeration } = require("./src/admin/moderation");
 const { startLedgerLog, stopLedgerLog } = require("./src/admin/ledger");
 const { startFreeRoleLoop, stopFreeRoleLoop } = require("./src/subscriptions/freeRole");
 const statsChannels = require("./src/stats/channels");
+const collectorStatus = require("./src/stats/collectorStatus");
 const discordScan = require("./src/discordScan");
 const userscriptFeed = require("./src/userscriptFeed");
 const { autoDefer } = require("./src/autoDefer");
@@ -112,6 +113,7 @@ async function main() {
   await warnings.init(db);
   await discordScan.init(db);
   statsChannels.init(db);
+  collectorStatus.init(db);
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });

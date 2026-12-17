@@ -189,6 +189,7 @@ async function saveBazaar(id, entry) {
 const priority = new Set(); // itens a atualizar primeiro (deals publicados, /item)
 const bazPriority = new Set(); // o mesmo para os bazaars
 const status = { startedAt: new Date(), processed: 0, errors: 0 };
+const life = { processed: 0, errors: 0 }; // ainda não gravados no total "desde sempre" (collector_state.totalProcessed / totalErrors)
 let turn = 0;
 
 function prioritize(ids) {
@@ -231,9 +232,9 @@ async function marketStep(ids, key) {
     const it = await fetchItem(id, key);
     if (it.avg > 0) await saveMarket(it);
     else { fetchedAt.delete(id); await db.latest.deleteOne({ itemId: id }); }
-    status.processed++; status.lastItemName = it.name;
+    status.processed++; life.processed++; status.lastItemName = it.name;
   } catch (e) {
-    status.errors++;
+    status.errors++; life.errors++;
     (e.code === 17 || e.name === 'TimeoutError' ? console.warn : console.error)(`[data] item ${id}: ${e.message}`); // 17 = falha temporária do Torn: não vai para o canal de administração
     if ([2, 8, 9, 13, 16, 18].includes(e.code)) await sleep(60000); // chave inválida / bloqueio
   }
@@ -254,8 +255,13 @@ async function marketLoop() {
       step = 'recolha de um item';
       await marketStep(ids, key);
       step = 'gravação do estado';
-      await db.state.updateOne({ _id: 'collector' },
-        { $set: { ...status, status: 'running', lastProgressAt: new Date() } }, { upsert: true });
+      const sent = { ...life }; // só se tira do pendente depois de gravado
+      await db.state.updateOne({ _id: 'collector' }, {
+        $set: { ...status, status: 'running', lastProgressAt: new Date() },
+        $inc: { totalProcessed: sent.processed, totalErrors: sent.errors },
+        $setOnInsert: { trackingSince: new Date() },
+      }, { upsert: true });
+      life.processed -= sent.processed; life.errors -= sent.errors;
     } catch (e) {
       console.error('[data]', e.message);
       await sleep(30000);
@@ -293,6 +299,19 @@ async function bazLoop() {
     }
     await sleep(Math.ceil(60000 / bazMax()));
   }
+}
+
+/** Números do coletor para a mensagem pública de estado (só memória, sem pedidos). */
+function getStats() {
+  const now = Date.now(), maxAge = MAX_AGE_MS();
+  let fresh = 0;
+  for (const at of fetchedAt.values()) if (now - at <= maxAge) fresh++;
+  const custom = isAll() ? 0 : new Set(RAW().split(/[\s,;]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0)).size;
+  return {
+    tracked: custom || list.ids.length || fetchedAt.size, fresh, maxAgeMin: Math.round(maxAge / 60000),
+    rpm: settings.tornRpm(), speed: settings.speed(), queued: priority.size,
+    bazaarOn: BAZ_ON(), bazaarPausedUntil: bazBlockUntil > now ? bazBlockUntil : 0,
+  };
 }
 
 /** Carrega o que está na BD e arranca a recolha. */
@@ -415,4 +434,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { freshItem, NEW_MAX_MS, SHOWN_MAX_MS, RECHECK_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };
+module.exports = { getStats, freshItem, NEW_MAX_MS, SHOWN_MAX_MS, RECHECK_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };

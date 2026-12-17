@@ -2,6 +2,7 @@
 // (O Discord só permite mudar o nome de um canal 2 vezes em cada 10 minutos.)
 const { ChannelType, PermissionFlagsBits } = require("discord.js");
 const deals = require("../deals");
+const collectorStatus = require("./collectorStatus");
 
 const TICK_MS = 5 * 60_000 + 10_000; // mínimo seguro
 const label = (key, value) => `${key === "total-deals" ? "deals found" : key.replace("-", " ")}: ${value.toLocaleString("en-US")}`;
@@ -81,7 +82,11 @@ async function setup(guild) {
 function startStatsLoop(client) {
   stopped = false;
   const tick = async () => {
-    for (const guild of client.guilds.cache.values()) await update(guild).catch((e) => console.error("[stats]", e.message));
+    for (const guild of client.guilds.cache.values()) {
+      // primeiro a mensagem do coletor: as renomeações de canais podem demorar minutos e não a devem atrasar
+      await collectorStatus.update(guild).catch((e) => console.error("[collector-status]", e.message));
+      await update(guild).catch((e) => console.error("[stats]", e.message));
+    }
     if (!stopped) timer = setTimeout(tick, TICK_MS);
   };
   // primeira atualização depois de os canais de propostas voltarem a encher
