@@ -98,7 +98,8 @@ async function main() {
   const collections = {
     state: db.collection("collector_state"),
     latest: db.collection("market_latest"),
-    snapshots: db.collection("market_snapshots")
+    snapshots: db.collection("market_snapshots"),
+    sales: db.collection("market_sales")
   };
 
   await balanceStore.init(db);
@@ -114,6 +115,8 @@ async function main() {
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
+  await collections.sales.createIndex({ itemId: 1, day: -1 });
+  await collections.sales.createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 }); // apaga sozinho depois de 35 dias
 
   // Único ponto de recolha de dados: tudo o resto lê o que ele guarda.
   // Arranca em segundo plano (não se espera por ele): o bot entra no Discord primeiro.

@@ -134,10 +134,50 @@ async function saveSnapshot(it) {
   });
 }
 
+// ---- Estimativa de vendas ----
+// O Torn não dá vendas. Estima-se pelas unidades que SAEM do Item Market entre duas recolhas seguidas do mesmo item
+// (por preço: quantidade anterior - quantidade atual). Inclui listagens canceladas, por isso é uma estimativa.
+// Só se comparam preços que as duas recolhas viam por inteiro (abaixo do preço mais alto da janela atual, se a janela está cheia).
+const MARKET_WINDOW = 15;                          // = limit do pedido em fetchItem
+const SALES_MAX_GAP_MS = 3 * 3600 * 1000;          // intervalos maiores (bot parado, item esquecido) não contam
+const SALES_KEEP_DAYS = 35;
+const DAY_MS = 86400000;
+
+function unitsGone(prev, now) {
+  const sum = (ls) => { const m = new Map(); for (const l of ls) m.set(l.price, (m.get(l.price) || 0) + l.amount); return m; };
+  const a = sum(prev), b = sum(now);
+  const ceil = now.length >= MARKET_WINDOW ? Math.max(...now.map((l) => l.price)) : Infinity;
+  let units = 0;
+  for (const [price, qty] of a) if (price < ceil) units += Math.max(0, qty - (b.get(price) || 0));
+  return units;
+}
+
+async function recordSales(prev, it) {
+  if (!db.sales || !prev || !Array.isArray(prev.listings) || !prev.listings.length || !it.listings.length) return;
+  const gap = it.at - prev.at;
+  if (!(gap > 0) || gap > SALES_MAX_GAP_MS) return;
+  const units = unitsGone(prev.listings, it.listings);
+  const dayStart = Math.floor(it.at / DAY_MS) * DAY_MS;
+  await db.sales.updateOne(
+    { _id: `${it.id}:${dayStart / DAY_MS}` },
+    {
+      $inc: { units, obsMs: gap, n: 1 },
+      $setOnInsert: { itemId: it.id, day: new Date(dayStart), expireAt: new Date(dayStart + SALES_KEEP_DAYS * DAY_MS) },
+    },
+    { upsert: true },
+  );
+}
+
 // Um único documento por item: cada recolha substitui os dados anteriores.
 async function saveMarket(it) {
   fetchedAt.set(it.id, it.at); names.set(it.id, it.name); history.record(it.id, it.avg);
-  await db.latest.updateOne({ itemId: it.id }, { $set: { market: it }, $unset: { snapAt: '' } }, { upsert: true });
+  // findOneAndUpdate devolve o documento ANTERIOR: serve para estimar as vendas sem um segundo pedido à BD.
+  const before = await db.latest.findOneAndUpdate(
+    { itemId: it.id },
+    { $set: { market: it }, $unset: { snapAt: '' } },
+    { upsert: true, returnDocument: 'before', projection: { 'market.at': 1, 'market.listings.price': 1, 'market.listings.amount': 1 } },
+  );
+  try { await recordSales(before && before.market, it); } catch (e) { console.warn(`[sales] item ${it.id}: ${e.message}`); }
   await saveSnapshot(it);
 }
 
