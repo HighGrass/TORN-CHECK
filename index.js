@@ -40,6 +40,7 @@ const { startLedgerLog, stopLedgerLog } = require("./src/admin/ledger");
 const { startFreeRoleLoop, stopFreeRoleLoop } = require("./src/subscriptions/freeRole");
 const statsChannels = require("./src/stats/channels");
 const discordScan = require("./src/discordScan");
+const userscriptFeed = require("./src/userscriptFeed");
 const { autoDefer } = require("./src/autoDefer");
 const boardCommands = [
   require("./src/commands/score"),
@@ -118,6 +119,7 @@ async function main() {
   // Arranca em segundo plano (não se espera por ele): o bot entra no Discord primeiro.
   // `db` fica definido de imediato; o resto (histórico, índice de itens) carrega sem bloquear.
   const fetcherStarted = startFetcher(collections);
+  userscriptFeed.start(db); // propostas pontuadas + acesso por plano, para o userscript (só escreve userscript_*)
   fetcherStarted.catch(error => {
     console.error("Fatal: a recolha não arrancou:", error);
     process.exit(1);
@@ -269,6 +271,7 @@ async function main() {
     giveawayUi.stopGiveawayLoop();
     stopLedgerLog();
     discordScan.stop();
+    userscriptFeed.stop();
     await client.destroy();
     await mongo.close();
     process.exit(0);
