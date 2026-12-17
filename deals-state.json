@@ -4,5 +4,246 @@
   "ceiling": 0,
   "interval": 300,
   "max": 30,
-  "deals": {}
+  "deals": {
+    "306": {
+      "itemId": 306,
+      "source": "Bazaar",
+      "score": 71.60281189487644,
+      "messageId": "1582897024397738108",
+      "text": "**Mini Sleigh**  ·  [open](https://www.torn.com/bazaar.php?userId=4505155&itemId=306&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 72/100\nBuy 125x (Bazaar)\nOffer price/unit                $347,920\nTotal price                  $43,490,000\n\nMarket avg                      $796,096\nBazaar avg                      $548,473\nTorn average                    $384,188\nTorn average (ref)              $384,188\n\n▲ Profit/unit          +$36,268 (+10.4%)\nNet profit          +$4,533,500 (+10.4%)\n\nGap                               129.9%\nWalls                                41%\n```\n**7d lowest price** -36.2% · $392,094 – $749,999\n⬛⬛⬛⬛⬛⬛🟩⬛⬛⬛⬛⬛\n🟨🟥⬛⬛⬛⬛🟩🟥🟥⬛⬛⬛\n🟨🟥⬛⬛⬛⬛🟩🟥🟥🟥⬛⬛\n🟨🟥⬜⬜⬜⬜🟩🟥🟥🟥🟥🟥",
+      "checkedAt": 1797462371993
+    },
+    "360": {
+      "itemId": 360,
+      "source": "Bazaar",
+      "score": 71.43478934021222,
+      "messageId": "1582897050025205812",
+      "text": "**Ivory Walking Cane**  ·  [open](https://www.torn.com/bazaar.php?userId=3941741&itemId=360&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 71/100\nBuy 1x (Bazaar)\nOffer price/unit             $29,999,997\nTotal price                  $29,999,997\n\nMarket avg                   $46,206,900\nBazaar avg                  — (2 offers)\nTorn average                 $34,000,000\nTorn average (ref)           $34,000,000\n\n▲ Profit/unit       +$4,000,003 (+13.3%)\nNet profit          +$4,000,003 (+13.3%)\n\nGap                                28.2%\nWalls                                27%\n```\n**7d lowest price** +13.1% · $34,000,000 – $38,467,999\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨\n⬜⬜⬜⬜⬜⬜⬜⬜🟨🟨🟩🟨",
+      "checkedAt": 1797462376286
+    },
+    "458": {
+      "itemId": 458,
+      "source": "Bazaar",
+      "score": 56.78273661932937,
+      "messageId": "1582897122716684341",
+      "text": "**Shabti Sculpture**  ·  [open](https://www.torn.com/bazaar.php?userId=2719660&itemId=458&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 57/100\nBuy 1x (Bazaar)\nOffer price/unit             $17,249,999\nTotal price                  $17,249,999\n\nMarket avg                   $20,622,712\nBazaar avg                   $19,171,427\nTorn average                 $17,841,745\nTorn average (ref)           $17,841,745\n\n▲ Profit/unit          +$591,746 (+3.4%)\nNet profit             +$591,746 (+3.4%)\n\nGap                                 3.8%\nWalls                                 3%\n```\n**7d lowest price** +16.7% · $16,857,143 – $19,679,492\n⬛⬛⬛⬛⬛🟩🟨🟨🟨🟨🟨🟩\n⬛⬛⬛⬛🟩🟩🟨🟨🟨🟨🟨🟩\n⬛⬛⬛⬛🟩🟩🟨🟨🟨🟨🟨🟩\n🟨🟨⬜🟩🟩🟩🟨🟨🟨🟨🟨🟩",
+      "checkedAt": 1797462326801
+    },
+    "494": {
+      "itemId": 494,
+      "source": "Bazaar",
+      "score": 59.47792784951804,
+      "messageId": "1582897098594984047",
+      "text": "**Limoen Saxon**  ·  [open](https://www.torn.com/bazaar.php?userId=3809686&itemId=494&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 59/100\nBuy 299x (Bazaar)\nOffer price/unit                $943,055\nTotal price                 $281,973,445\n\nMarket avg                      $989,870\nBazaar avg                      $945,835\nTorn average                    $948,346\nLowest (Bazaar)                 $945,835\n\n▲ Profit/unit            +$2,780 (+0.3%)\nNet profit             +$831,220 (+0.3%)\n\nGap                               ≥33.5%\nWalls                                80%\n```\n**7d lowest price** -13.7% · $947,794 – $1,120,000\n🟨🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟨⬛⬛⬛⬛🟩⬛⬛⬛⬛⬛\n🟨🟨⬛🟥🟨🟩🟩🟥⬛⬛⬛⬛\n🟨🟨⬜🟥🟨🟩🟩🟥🟥🟥🟩🟨",
+      "checkedAt": 1797462309634
+    },
+    "497": {
+      "itemId": 497,
+      "source": "Bazaar",
+      "score": 65.16846123951969,
+      "messageId": "1582897061463068855",
+      "text": "**Zaibatsu Macro**  ·  [open](https://www.torn.com/bazaar.php?userId=3809686&itemId=497&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 65/100\nBuy 98x (Bazaar)\nOffer price/unit                $747,184\nTotal price                  $73,224,032\n\nMarket avg                      $946,068\nBazaar avg                      $852,702\nTorn average                    $767,136\nTorn average (ref)              $767,136\n\n▲ Profit/unit           +$19,952 (+2.7%)\nNet profit           +$1,955,296 (+2.7%)\n\nGap                                 7.1%\nWalls                                29%\n```\n**7d lowest price** +6.4% · $750,803 – $813,000\n⬛⬛⬛⬛⬛⬛⬛⬛🟩⬛⬛🟩\n⬛⬛⬛⬛⬛⬛⬛⬛🟩⬛🟩🟩\n🟨⬛⬛🟩🟨🟨🟨🟩🟩🟥🟩🟩\n🟨🟥⬜🟩🟨🟨🟨🟩🟩🟥🟩🟩",
+      "checkedAt": 1797462268878
+    },
+    "498": {
+      "itemId": 498,
+      "source": "Bazaar",
+      "score": 74.42959313860086,
+      "messageId": "1582897022342529146",
+      "text": "**Çagoutte 10-6**  ·  [open](https://www.torn.com/bazaar.php?userId=4509467&itemId=498&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 74/100\nBuy 108x (Bazaar)\nOffer price/unit                 $52,500\nTotal price                   $5,670,000\n\nMarket avg                       $73,500\nBazaar avg                       $56,676\nTorn average                     $56,766\nLowest (Bazaar)                  $56,676\n\n▲ Profit/unit            +$4,176 (+8.0%)\nNet profit             +$451,022 (+8.0%)\n\nGap                                 8.1%\nWalls                                 1%\n```\n**7d lowest price** -2.0% · $53,006 – $73,500\n⬛🟩⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n⬛🟩⬛⬛⬛⬛⬛⬛🟩⬛🟩⬛\n🟨🟩⬛🟥🟨⬛⬛⬛🟩🟥🟩🟥\n🟨🟩⬜🟥🟨🟥🟨🟥🟩🟥🟩🟥",
+      "checkedAt": 1797462367701
+    },
+    "504": {
+      "itemId": 504,
+      "source": "Market",
+      "score": 88.1037923700866,
+      "messageId": "1582897004990959767",
+      "text": "**Coche Basurero**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=504)\n```\n/▰▰▰▰▰▰▰▰▰▱ 88/100\nBuy 286x (Market)\nOffer price/unit                 $27,000\nTotal price                   $7,722,000\n\nMarket avg                       $46,644\nBazaar avg                       $30,373\nTorn average                     $30,928\nLowest (Bazaar)                  $30,373\n\n▲ Profit/unit           +$3,373 (+12.5%)\nNet profit            +$964,583 (+12.5%)\n\nGap                               177.8%\nWalls                                10%\n```\n**7d lowest price** +76.5% · $25,900 – $94,441\n⬛⬛⬛🟩⬛⬛⬛⬛⬛⬛⬛⬛\n⬛⬛⬛🟩⬛⬛⬛⬛⬛⬛⬛⬛\n⬛⬛⬛🟩⬛⬛⬛🟩🟩⬛⬛🟩\n🟨⬜⬜🟩🟥🟥🟥🟩🟩🟥🟩🟩",
+      "checkedAt": 1797462339644
+    },
+    "533": {
+      "itemId": 533,
+      "source": "Bazaar",
+      "score": 61.527654916912155,
+      "messageId": "1582897090978390169",
+      "text": "**Can of Taurine Elite**  ·  [open](https://www.torn.com/bazaar.php?userId=3640032&itemId=533&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 62/100\nBuy 219x (Bazaar)\nOffer price/unit              $3,520,000\nTotal price                 $770,880,000\n\nMarket avg                    $3,759,870\nBazaar avg                    $3,538,610\nTorn average                  $3,557,524\nLowest (Bazaar)               $3,538,610\n\n▲ Profit/unit           +$18,610 (+0.5%)\nNet profit           +$4,075,672 (+0.5%)\n\nGap                               ≥11.8%\nWalls                                63%\n```\n**7d lowest price** -0.1% · $3,566,473 – $3,822,997\n⬛⬛⬛⬛⬛⬛🟩⬛⬛🟩⬛⬛\n⬛⬛⬛⬛⬛⬛🟩⬛🟩🟩⬛⬛\n🟨⬛⬛🟩⬛🟩🟩⬛🟩🟩⬛🟩\n🟨🟥⬜🟩🟥🟩🟩🟥🟩🟩🟥🟩",
+      "checkedAt": 1797462296688
+    },
+    "541": {
+      "itemId": 541,
+      "source": "Bazaar",
+      "score": 61.082552990568274,
+      "messageId": "1582897093067022458",
+      "text": "**Bottle of Stinky Swamp Punch**  ·  [open](https://www.torn.com/bazaar.php?userId=2336292&itemId=541&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 61/100\nBuy 224x (Bazaar)\nOffer price/unit                $210,000\nTotal price                  $47,040,000\n\nMarket avg                      $231,021\nBazaar avg                      $213,131\nTorn average                    $212,294\nTorn average (ref)              $212,294\n\n▲ Profit/unit            +$2,294 (+1.1%)\nNet profit             +$513,856 (+1.1%)\n\nGap                                 3.8%\nWalls                                13%\n```\n**7d lowest price** +0.4% · $200,000 – $239,394\n⬛⬛⬛🟩⬛⬛🟩⬛🟩⬛⬛⬛\n🟨⬛⬛🟩🟥⬛🟩⬛🟩🟥⬛🟩\n🟨⬛⬛🟩🟥🟥🟩🟥🟩🟥⬛🟩\n🟨🟥⬜🟩🟥🟥🟩🟥🟩🟥🟥🟩",
+      "checkedAt": 1797462301000
+    },
+    "561": {
+      "itemId": 561,
+      "source": "Bazaar",
+      "score": 56.404164427926574,
+      "messageId": "1582897125828862199",
+      "text": "**Book of Carols**  ·  [open](https://www.torn.com/bazaar.php?userId=4308185&itemId=561&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 56/100\nBuy 6x (Bazaar)\nOffer price/unit             $21,522,134\nTotal price                 $129,132,804\n\nMarket avg                   $23,594,860\nBazaar avg                   $23,298,196\nTorn average                 $21,770,879\nTorn average (ref)           $21,770,879\n\n▲ Profit/unit          +$248,745 (+1.2%)\nNet profit           +$1,492,470 (+1.2%)\n\nGap                                 6.4%\nWalls                                19%\n```\n**7d lowest price** -18.8% · $21,618,197 – $28,000,000\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟥⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟥⬛🟥🟩🟨🟨🟨⬛⬛⬛🟩\n🟨🟥⬜🟥🟩🟨🟨🟨🟥🟩🟨🟩",
+      "checkedAt": 1797462335400
+    },
+    "606": {
+      "itemId": 606,
+      "source": "Bazaar",
+      "score": 72.15504511894994,
+      "messageId": "1582897052160098447",
+      "text": "**Santa Boots**  ·  [open](https://www.torn.com/bazaar.php?userId=3476656&itemId=606&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 72/100\nBuy 59x (Bazaar)\nOffer price/unit              $1,955,000\nTotal price                 $115,345,000\n\nMarket avg                    $2,261,742\nBazaar avg                    $2,050,077\nTorn average                  $2,054,999\nLowest (Bazaar)               $2,050,077\n\n▲ Profit/unit           +$95,077 (+4.9%)\nNet profit           +$5,609,528 (+4.9%)\n\nGap                                27.4%\nWalls                                50%\n```\n**7d lowest price** +75.5% · $1,200,000 – $2,150,000\n⬛⬛⬛⬛⬛⬛⬛⬛🟩🟥🟩🟨\n⬛⬛⬛⬛🟩🟥🟨🟥🟩🟥🟩🟨\n⬛⬛⬛🟩🟩🟥🟨🟥🟩🟥🟩🟨\n🟨🟥⬜🟩🟩🟥🟨🟥🟩🟥🟩🟨",
+      "checkedAt": 1797462245069
+    },
+    "607": {
+      "itemId": 607,
+      "source": "Bazaar",
+      "score": 65.97255690706508,
+      "messageId": "1582897059801862235",
+      "text": "**Santa Gloves**  ·  [open](https://www.torn.com/bazaar.php?userId=3476656&itemId=607&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 66/100\nBuy 116x (Bazaar)\nOffer price/unit                $985,000\nTotal price                 $114,260,000\n\nMarket avg                      $997,748\nBazaar avg                    $1,202,493\nTorn average                    $993,000\nTorn average (ref)              $993,000\n\n▲ Profit/unit            +$8,000 (+0.8%)\nNet profit             +$928,000 (+0.8%)\n\nGap                               ≥60.0%\nWalls                                86%\n```\n**7d lowest price** +26.4% · $781,740 – $999,995\n⬛⬛⬛⬛⬛🟩🟨🟨🟨🟨🟨🟨\n⬛⬛⬛⬛🟩🟩🟨🟨🟨🟨🟨🟨\n⬛⬛⬛⬛🟩🟩🟨🟨🟨🟨🟨🟨\n🟨🟨⬜🟨🟩🟩🟨🟨🟨🟨🟨🟨",
+      "checkedAt": 1797462264426
+    },
+    "608": {
+      "itemId": 608,
+      "source": "Bazaar",
+      "score": 66.51692943913156,
+      "messageId": "1582897055808880732",
+      "text": "**Santa Hat**  ·  [open](https://www.torn.com/bazaar.php?userId=3476656&itemId=608&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 168x (Bazaar)\nOffer price/unit              $2,920,000\nTotal price                 $490,560,000\n\nMarket avg                    $3,222,497\nBazaar avg                    $3,202,051\nTorn average                  $2,931,124\nTorn average (ref)            $2,931,124\n\n▲ Profit/unit           +$11,124 (+0.4%)\nNet profit           +$1,868,832 (+0.4%)\n\nGap                               ≥33.6%\nWalls                                64%\n```\n**7d lowest price** +44.6% · $2,050,000 – $3,000,000\n⬛⬛⬛⬛🟩🟨🟨🟨🟥🟩🟨🟨\n⬛⬛⬛🟩🟩🟨🟨🟨🟥🟩🟨🟨\n⬛⬛⬛🟩🟩🟨🟨🟨🟥🟩🟨🟨\n🟨🟥⬜🟩🟩🟨🟨🟨🟥🟩🟨🟨",
+      "checkedAt": 1797462260186
+    },
+    "610": {
+      "itemId": 610,
+      "source": "Bazaar",
+      "score": 66.87604821802937,
+      "messageId": "1582897054131298537",
+      "text": "**Santa Trousers**  ·  [open](https://www.torn.com/bazaar.php?userId=3476656&itemId=610&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 67/100\nBuy 204x (Bazaar)\nOffer price/unit              $1,920,000\nTotal price                 $391,680,000\n\nMarket avg                    $1,959,366\nBazaar avg                    $2,191,693\nTorn average                  $1,932,796\nTorn average (ref)            $1,932,796\n\n▲ Profit/unit           +$12,796 (+0.7%)\nNet profit           +$2,610,384 (+0.7%)\n\nGap                              ≥108.3%\nWalls                                85%\n```\n**7d lowest price** +34.0% · $1,446,000 – $1,949,983\n⬛⬛⬛⬛⬛🟩🟩🟩🟨🟨🟥🟩\n⬛⬛⬛⬛🟩🟩🟩🟩🟨🟨🟥🟩\n⬛⬛⬛🟩🟩🟩🟩🟩🟨🟨🟥🟩\n🟨🟨⬜🟩🟩🟩🟩🟩🟨🟨🟥🟩",
+      "checkedAt": 1797462255840
+    },
+    "642": {
+      "itemId": 642,
+      "source": "Bazaar",
+      "score": 59.72565731878154,
+      "messageId": "1582897100113322118",
+      "text": "**Motorcycle Helmet**  ·  [open](https://www.torn.com/bazaar.php?userId=3886864&itemId=642&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 60/100\nBuy 1x (Bazaar)\nOffer price/unit             $74,999,000\nTotal price                  $74,999,000\n\nMarket avg                  $120,810,683\nBazaar avg                   $90,666,333\nTorn average                 $76,499,500\nTorn average (ref)           $76,499,500\n\n▲ Profit/unit        +$1,500,500 (+2.0%)\nNet profit           +$1,500,500 (+2.0%)\n\nGap                                10.7%\nWalls                                11%\n```\n**7d lowest price** -1.8% · $81,000,000 – $85,599,999\n⬛⬛⬛⬛⬛⬛⬛🟩🟨🟨⬛⬛\n🟨⬛⬛⬛⬛⬛🟩🟩🟨🟨⬛⬛\n🟨🟥⬛⬛⬛⬛🟩🟩🟨🟨🟥🟨\n🟨🟥⬜⬜⬜🟥🟩🟩🟨🟨🟥🟨",
+      "checkedAt": 1797462318348
+    },
+    "655": {
+      "itemId": 655,
+      "source": "Bazaar",
+      "score": 63.34573314399273,
+      "messageId": "1582897087329345630",
+      "text": "**Riot Helmet**  ·  [open](https://www.torn.com/bazaar.php?userId=3739568&itemId=655&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 63/100\nBuy 1x (Bazaar)\nOffer price/unit            $131,400,000\nTotal price                 $131,400,000\n\nMarket avg                  $153,499,999\nBazaar avg                  $144,287,500\nTorn average                $141,557,808\nTorn average (ref)          $141,557,808\n\n▲ Profit/unit       +$10,157,808 (+7.7%)\nNet profit          +$10,157,808 (+7.7%)\n\nGap                                 1.2%\nWalls                                12%\n```\n**7d lowest price** +15.0% · $133,500,000 – $159,500,000\n⬛⬛⬛⬛⬛🟩⬛⬛⬛⬛⬛⬛\n⬛⬛⬛⬛🟩🟩🟥⬛⬛🟩🟥🟩\n⬛⬛⬛🟩🟩🟩🟥🟥🟩🟩🟥🟩\n🟨🟨⬜🟩🟩🟩🟥🟥🟩🟩🟥🟩",
+      "checkedAt": 1797462288147
+    },
+    "658": {
+      "itemId": 658,
+      "source": "Bazaar",
+      "score": 56.85134122742493,
+      "messageId": "1582897120980111412",
+      "text": "**Riot Boots**  ·  [open](https://www.torn.com/bazaar.php?userId=3921912&itemId=658&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 57/100\nBuy 1x (Bazaar)\nOffer price/unit             $75,000,000\nTotal price                  $75,000,000\n\nMarket avg                   $79,175,000\nBazaar avg                   $81,060,000\nTorn average                 $76,400,001\nTorn average (ref)           $76,400,001\n\n▲ Profit/unit        +$1,400,001 (+1.9%)\nNet profit           +$1,400,001 (+1.9%)\n\nGap                                 5.3%\nWalls                                11%\n```\n**7d lowest price** +7.0% · $73,999,996 – $79,750,000\n⬛⬛⬛⬛⬛🟩🟨🟨🟨🟨🟨🟨\n⬛⬛⬛🟩🟨🟩🟨🟨🟨🟨🟨🟨\n⬛⬛⬛🟩🟨🟩🟨🟨🟨🟨🟨🟨\n🟨🟨⬜🟩🟨🟩🟨🟨🟨🟨🟨🟨",
+      "checkedAt": 1797462322506
+    },
+    "659": {
+      "itemId": 659,
+      "source": "Bazaar",
+      "score": 63.62592981445799,
+      "messageId": "1582897085110427769",
+      "text": "**Riot Gloves**  ·  [open](https://www.torn.com/bazaar.php?userId=3459156&itemId=659&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 64/100\nBuy 1x (Bazaar)\nOffer price/unit             $76,950,000\nTotal price                  $76,950,000\n\nMarket avg                   $82,250,000\nBazaar avg                   $81,821,250\nTorn average                 $80,500,001\nTorn average (ref)           $80,500,001\n\n▲ Profit/unit        +$3,550,001 (+4.6%)\nNet profit           +$3,550,001 (+4.6%)\n\nGap                                 6.6%\nWalls                                 8%\n```\n**7d lowest price** -1.8% · $80,022,637 – $84,126,362\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟨⬛🟨🟨🟨🟨🟨🟨🟨🟨⬛\n🟨🟨⬛🟨🟨🟨🟨🟨🟨🟨🟨🟥\n🟨🟨⬜🟨🟨🟨🟨🟨🟨🟨🟨🟥",
+      "checkedAt": 1797462283808
+    },
+    "683": {
+      "itemId": 683,
+      "source": "Bazaar",
+      "score": 60.775491823947974,
+      "messageId": "1582892812347637821",
+      "text": "**EOD Boots**  ·  [open](https://www.torn.com/bazaar.php?userId=1049343&itemId=683&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 61/100\nBuy 1x (Bazaar)\nOffer price/unit          $7,250,000,000\nTotal price               $7,250,000,000\n\nMarket avg                $8,604,166,667\nBazaar avg                             —\nTorn average              $7,500,000,001\nTorn average (ref)        $7,500,000,001\n\n▲ Profit/unit      +$250,000,001 (+3.4%)\nNet profit         +$250,000,001 (+3.4%)\n\nGap                                 9.7%\nWalls                                14%\n```\n**7d lowest price** +2.6% · $7,653,750,000 – $8,046,250,000\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟩\n🟨🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛🟩\n🟨🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜🟩",
+      "checkedAt": 1797462240778
+    },
+    "831": {
+      "itemId": 831,
+      "source": "Market",
+      "score": 74.66991326080563,
+      "messageId": "1582897019410845758",
+      "text": "**Beretta Pico**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=831)\n```\n/▰▰▰▰▰▰▰▱▱▱ 75/100\nBuy 1x (Market)\nOffer price/unit              $8,950,000\nTotal price                   $8,950,000\n\nMarket avg                   $13,033,130\nBazaar avg                  — (4 offers)\nTorn average                 $10,000,000\nTorn average (ref)           $10,000,000\n\n▲ Profit/unit       +$1,050,000 (+11.7%)\nNet profit          +$1,050,000 (+11.7%)\n\nGap                                11.7%\nWalls                                 5%\n```\n**7d lowest price** -1.2% · $9,475,000 – $10,000,000\n⬛⬛⬛⬛⬛⬛🟩🟨🟨🟨🟨⬛\n⬛⬛⬛⬛⬛⬛🟩🟨🟨🟨🟨⬛\n⬛⬛⬛🟨🟨⬛🟩🟨🟨🟨🟨⬛\n⬜⬜⬜🟨🟨⬜🟩🟨🟨🟨🟨🟥",
+      "checkedAt": 1797462363328
+    },
+    "1026": {
+      "itemId": 1026,
+      "source": "Market",
+      "score": 62.614496226175014,
+      "messageId": "1582897089476821035",
+      "text": "**Party Hat '19**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=1026)\n```\n/▰▰▰▰▰▰▱▱▱▱ 63/100\nBuy 1x (Market)\nOffer price/unit              $7,000,000\nTotal price                   $7,000,000\n\nMarket avg                    $8,537,621\nBazaar avg                   $11,192,556\nTorn average                  $7,670,278\nTorn average (ref)            $7,670,278\n\n▲ Profit/unit          +$670,278 (+9.6%)\nNet profit             +$670,278 (+9.6%)\n\nGap                                 9.6%\nWalls                                 4%\n```\n**7d lowest price** -14.7% · $7,670,278 – $8,988,839\n🟨🟨⬛⬛⬛⬛🟨⬛🟩🟨⬛⬛\n🟨🟨⬛⬛⬛⬛🟨⬛🟩🟨⬛⬛\n🟨🟨⬛⬛⬛⬛🟨🟥🟩🟨⬛⬛\n🟨🟨⬜⬜⬜⬜🟨🟥🟩🟨🟥🟥",
+      "checkedAt": 1797462292325
+    },
+    "1027": {
+      "itemId": 1027,
+      "source": "Market",
+      "score": 81.9799246709173,
+      "messageId": "1582897006412833031",
+      "text": "**Badge : 15th Anniversary**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=1027)\n```\n/▰▰▰▰▰▰▰▰▱▱ 82/100\nBuy 1x (Market)\nOffer price/unit              $9,350,000\nTotal price                   $9,350,000\n\nMarket avg                   $12,879,592\nBazaar avg                   $12,571,136\nTorn average                 $11,777,555\nTorn average (ref)           $11,777,555\n\n▲ Profit/unit       +$2,427,555 (+26.0%)\nNet profit          +$2,427,555 (+26.0%)\n\nGap                                14.1%\nWalls                                 2%\n```\n**7d lowest price** -6.5% · $9,350,000 – $11,999,998\n⬛⬛⬛⬛⬛⬛🟩⬛🟩🟩🟨⬛\n⬛⬛⬛⬛⬛⬛🟩⬛🟩🟩🟨⬛\n⬛⬛⬛🟨🟨⬛🟩🟥🟩🟩🟨⬛\n⬜⬜⬜🟨🟨⬜🟩🟥🟩🟩🟨🟥",
+      "checkedAt": 1797462343943
+    },
+    "1107": {
+      "itemId": 1107,
+      "source": "Market",
+      "score": 81.16233766233765,
+      "messageId": "1582897008103006319",
+      "text": "**Wedding Dress**  ·  [open](https://www.torn.com/page.php?sid=ItemMarket#/market/view=search&itemID=1107)\n```\n/▰▰▰▰▰▰▰▰▱▱ 81/100\nBuy 1x (Market)\nOffer price/unit             $29,000,000\nTotal price                  $29,000,000\n\nMarket avg                   $60,999,999\nBazaar avg                             —\nTorn average                 $34,820,000\nTorn average (ref)           $34,820,000\n\n▲ Profit/unit       +$5,820,000 (+20.1%)\nNet profit          +$5,820,000 (+20.1%)\n\nGap                                20.1%\nWalls                                 7%\n```\n**7d lowest price** -0.0% · $33,959,248 – $35,700,747\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n⬛⬛⬛🟨⬛⬛⬛⬛⬛⬛⬛⬛\n⬛⬛⬛🟨⬛⬛⬛⬛⬛⬛⬛🟨\n⬜⬜⬜🟨⬜⬜⬜⬜⬜⬜⬜🟨",
+      "checkedAt": 1797462350389
+    },
+    "1130": {
+      "itemId": 1130,
+      "source": "Bazaar",
+      "score": 60.56630773140207,
+      "messageId": "1582897096976240823",
+      "text": "**Bunny Ears**  ·  [open](https://www.torn.com/bazaar.php?userId=4367739&itemId=1130&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 61/100\nBuy 1x (Bazaar)\nOffer price/unit              $1,350,000\nTotal price                   $1,350,000\n\nMarket avg                    $1,803,341\nBazaar avg                    $1,897,785\nTorn average                  $1,575,000\nTorn average (ref)            $1,575,000\n\n▲ Profit/unit         +$225,000 (+16.7%)\nNet profit            +$225,000 (+16.7%)\n\nGap                                16.7%\nWalls                                 3%\n```\n**7d lowest price** -4.5% · $1,574,985 – $2,000,888\n⬛🟩⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n⬛🟩⬛🟥🟩🟥🟨⬛⬛🟩⬛⬛\n🟨🟩⬛🟥🟩🟥🟨⬛⬛🟩⬛⬛\n🟨🟩⬜🟥🟩🟥🟨⬜🟥🟩🟥🟨",
+      "checkedAt": 1797462305300
+    },
+    "1154": {
+      "itemId": 1154,
+      "source": "Bazaar",
+      "score": 68.5171803062591,
+      "messageId": "1582897063350239315",
+      "text": "**Milkor MGL**  ·  [open](https://www.torn.com/bazaar.php?userId=2840742&itemId=1154&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▱▱▱ 69/100\nBuy 1x (Bazaar)\nOffer price/unit             $12,119,994\nTotal price                  $12,119,994\n\nMarket avg                   $13,449,977\nBazaar avg                   $13,395,535\nTorn average                 $13,200,000\nTorn average (ref)           $13,200,000\n\n▲ Profit/unit        +$1,080,006 (+8.9%)\nNet profit           +$1,080,006 (+8.9%)\n\nGap                                 7.4%\nWalls                                 9%\n```\n**7d lowest price** 0.0% · $12,918,750 – $13,581,250\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟨⬛🟨🟨🟨⬛⬛⬛⬛⬛🟨\n🟨🟨⬛🟨🟨🟨⬛⬛⬛⬛⬛🟨\n🟨🟨⬜🟨🟨🟨⬜⬜⬜⬜⬜🟨",
+      "checkedAt": 1797462273059
+    },
+    "1187": {
+      "itemId": 1187,
+      "source": "Bazaar",
+      "score": 63.836982189923354,
+      "messageId": "1582897064994541609",
+      "text": "**Prosthetic Arm**  ·  [open](https://www.torn.com/bazaar.php?userId=3581083&itemId=1187&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 64/100\nBuy 1x (Bazaar)\nOffer price/unit             $39,000,000\nTotal price                  $39,000,000\n\nMarket avg                   $62,799,998\nBazaar avg                  — (2 offers)\nTorn average                 $40,000,000\nTorn average (ref)           $40,000,000\n\n▲ Profit/unit        +$1,000,000 (+2.6%)\nNet profit           +$1,000,000 (+2.6%)\n\nGap                                14.1%\nWalls                                 9%\n```\n**7d lowest price** -6.2% · $41,500,000 – $47,999,995\n⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛⬛\n⬛⬛⬛🟨🟨🟨🟨⬛⬛⬛⬛🟩\n⬛⬛⬛🟨🟨🟨🟨⬛⬛🟩🟩🟩\n⬜⬜⬜🟨🟨🟨🟨⬜🟥🟩🟩🟩",
+      "checkedAt": 1797462277340
+    },
+    "1188": {
+      "itemId": 1188,
+      "source": "Bazaar",
+      "score": 80.07843406862759,
+      "messageId": "1582897011970281565",
+      "text": "**Prosthetic Leg**  ·  [open](https://www.torn.com/bazaar.php?userId=3581083&itemId=1188&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▰▱▱ 80/100\nBuy 1x (Bazaar)\nOffer price/unit             $19,999,999\nTotal price                  $19,999,999\n\nMarket avg                   $30,556,249\nBazaar avg                  — (3 offers)\nTorn average                 $23,748,383\nTorn average (ref)           $23,748,383\n\n▲ Profit/unit       +$3,748,384 (+18.7%)\nNet profit          +$3,748,384 (+18.7%)\n\nGap                                10.0%\nWalls                                 4%\n```\n**7d lowest price** +2.0% · $25,990,000 – $27,498,384\n⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨🟨⬛\n⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨🟨⬛\n⬛⬛⬛⬛⬛⬛⬛⬛🟩🟨🟨🟥\n⬜⬜⬜🟨🟨🟨🟨⬜🟩🟨🟨🟥",
+      "checkedAt": 1797462251532
+    },
+    "1560": {
+      "itemId": 1560,
+      "source": "Bazaar",
+      "score": 75.86001045186748,
+      "messageId": "1582897017120760042",
+      "text": "**Spectre Pants**  ·  [open](https://www.torn.com/bazaar.php?userId=2974163&itemId=1560&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▰▱▱ 76/100\nBuy 1x (Bazaar)\nOffer price/unit             $91,000,000\nTotal price                  $91,000,000\n\nMarket avg                  $109,800,000\nBazaar avg                  $104,166,667\nTorn average                $151,388,895\nLowest (Bazaar)             $104,166,667\n\n▲ Profit/unit      +$13,166,667 (+14.5%)\nNet profit         +$13,166,667 (+14.5%)\n\nGap                                 9.9%\nWalls                                 5%\n```\n**7d lowest price** -29.6% · $109,800,000 – $156,000,000\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟥⬛🟨🟥🟩⬛⬛⬛⬛⬛⬛\n🟨🟥⬛🟨🟥🟩🟥🟥🟨🟨⬛⬛\n🟨🟥⬜🟨🟥🟩🟥🟥🟨🟨🟥🟨",
+      "checkedAt": 1797462359098
+    },
+    "1561": {
+      "itemId": 1561,
+      "source": "Bazaar",
+      "score": 56.556696396019184,
+      "messageId": "1582897124335427827",
+      "text": "**Spectre Boots**  ·  [open](https://www.torn.com/bazaar.php?userId=179208&itemId=1561&highlight=1#/)\n```\n/▰▰▰▰▰▰▱▱▱▱ 57/100\nBuy 1x (Bazaar)\nOffer price/unit            $109,000,000\nTotal price                 $109,000,000\n\nMarket avg                  $131,800,000\nBazaar avg                  $127,800,000\nTorn average                $109,758,589\nTorn average (ref)          $109,758,589\n\n▲ Profit/unit          +$758,589 (+0.7%)\nNet profit             +$758,589 (+0.7%)\n\nGap                                20.0%\nWalls                                10%\n```\n**7d lowest price** -11.2% · $131,849,999 – $172,000,000\n⬛🟩⬛🟥⬛⬛⬛⬛⬛⬛⬛⬛\n⬛🟩⬛🟥🟥🟥🟨⬛⬛⬛⬛⬛\n🟨🟩⬛🟥🟥🟥🟨🟥⬛⬛⬛⬛\n🟨🟩⬜🟥🟥🟥🟨🟥🟨🟥🟥🟨",
+      "checkedAt": 1797462331116
+    },
+    "1562": {
+      "itemId": 1562,
+      "source": "Bazaar",
+      "score": 76.33659360535968,
+      "messageId": "1582897013903855657",
+      "text": "**Spectre Gloves**  ·  [open](https://www.torn.com/bazaar.php?userId=2974163&itemId=1562&highlight=1#/)\n```\n/▰▰▰▰▰▰▰▰▱▱ 76/100\nBuy 1x (Bazaar)\nOffer price/unit             $91,000,000\nTotal price                  $91,000,000\n\nMarket avg                  $104,900,000\nBazaar avg                  — (2 offers)\nTorn average                $124,400,000\nLowest (Market)             $104,900,000\n\n▲ Profit/unit      +$13,900,000 (+15.3%)\nNet profit         +$13,900,000 (+15.3%)\n\nGap                                15.3%\nWalls                                 6%\n```\n**7d lowest price** -20.5% · $104,900,000 – $139,000,000\n⬛🟩⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\n🟨🟩⬛🟥🟨🟥🟥⬛⬛⬛⬛⬛\n🟨🟩⬛🟥🟨🟥🟥🟥⬛⬛⬛⬛\n🟨🟩⬜🟥🟨🟥🟥🟥🟥🟨🟥🟥",
+      "checkedAt": 1797462354801
+    }
+  }
 }
