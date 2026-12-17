@@ -20,12 +20,12 @@ function parseChartId(s) {
   return { itemId, days, price: PRICE_CODES[p] ? p : 'l', inPlace: d !== undefined };
 }
 
-function controls(itemId, days, price) {
+function controls(itemId, days, price, maxDays = 30) {
   // o sufixo (d/p) evita ids repetidos: o período e o preço ativos teriam o mesmo id
   const id = (d, p, row) => `${CHART_ID}${itemId}:${d}:${p}:${row}`;
   const style = (on) => (on ? ButtonStyle.Primary : ButtonStyle.Secondary);
   return [
-    new ActionRowBuilder().addComponents(PERIODS.map((d) =>
+    new ActionRowBuilder().addComponents(PERIODS.filter((d) => d <= maxDays).map((d) =>
       new ButtonBuilder().setCustomId(id(d, price, 'd')).setLabel(`${d}d`).setStyle(style(d === days)))),
     new ActionRowBuilder().addComponents(Object.entries(PRICE_BUTTONS).map(([c, label]) =>
       new ButtonBuilder().setCustomId(id(days, c, 'p')).setLabel(label).setStyle(style(c === price)))),
@@ -41,14 +41,14 @@ const statBlock = (s, fmt = money) => block([
 ]);
 
 /** Devolve { embeds, components } (ou { content } se o item não existe), pronto para editReply. */
-async function buildChartView(itemId, days, priceCode) {
+async function buildChartView(itemId, days, priceCode, maxDays = 30) {
   const it = await data.getItem(itemId);
   if (!it) return { content: 'Data for this item is not available yet. Try again shortly.', embeds: [], components: [] };
 
   const price = PRICE_CODES[priceCode];
   const rows = await data.history(it.id, new Date(Date.now() - days * 86400000));
   const r = renderMax(rows, { days, price });
-  const components = controls(itemId, days, priceCode);
+  const components = controls(itemId, days, priceCode, maxDays);
   const embed = new EmbedBuilder().setTitle(`📈 ${it.name}`).setFooter({ text: `Item #${it.id} · times in UTC` });
 
   if (!r) {

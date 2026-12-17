@@ -24,8 +24,9 @@ function buildSelectRow() {
 function buildEmbed() {
   return new EmbedBuilder().setTitle("🛒 Plans").setDescription(
     `Pick a plan below. The price is taken from your balance (\`/profile\`).\n\n` +
-    `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month\n` +
-    `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month\n\n` +
+    `\`\`⚪\`\` **Free** — offers below the free score ceiling, 2 cheapest listings, no price history, no alerts\n` +
+    `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month: 5 listings, direct links, sales numbers, price history (14 days), watch-mode alerts\n` +
+    `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month: everything unlocked, seller names, 7-day sales chart, history (30 days), faster refresh, top offers\n\n` +
     `• Buying the same plan again adds **+1 month**.\n` +
     `• You can upgrade to a higher plan at any time (a new 30 days start right away).\n` +
     `• You can only switch to a lower plan after your current one ends.\n` +

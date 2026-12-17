@@ -1,0 +1,123 @@
+diff --git a/src/chartView.js b/src/chartView.js
+index bdd0f37..a151746 100644
+--- a/src/chartView.js
++++ b/src/chartView.js
+@@ -20,12 +20,12 @@ function parseChartId(s) {
+   return { itemId, days, price: PRICE_CODES[p] ? p : 'l', inPlace: d !== undefined };
+ }
+ 
+-function controls(itemId, days, price) {
++function controls(itemId, days, price, maxDays = 30) {
+   // o sufixo (d/p) evita ids repetidos: o período e o preço ativos teriam o mesmo id
+   const id = (d, p, row) => `${CHART_ID}${itemId}:${d}:${p}:${row}`;
+   const style = (on) => (on ? ButtonStyle.Primary : ButtonStyle.Secondary);
+   return [
+-    new ActionRowBuilder().addComponents(PERIODS.map((d) =>
++    new ActionRowBuilder().addComponents(PERIODS.filter((d) => d <= maxDays).map((d) =>
+       new ButtonBuilder().setCustomId(id(d, price, 'd')).setLabel(`${d}d`).setStyle(style(d === days)))),
+     new ActionRowBuilder().addComponents(Object.entries(PRICE_BUTTONS).map(([c, label]) =>
+       new ButtonBuilder().setCustomId(id(days, c, 'p')).setLabel(label).setStyle(style(c === price)))),
+@@ -41,14 +41,14 @@ const statBlock = (s, fmt = money) => block([
+ ]);
+ 
+ /** Devolve { embeds, components } (ou { content } se o item não existe), pronto para editReply. */
+-async function buildChartView(itemId, days, priceCode) {
++async function buildChartView(itemId, days, priceCode, maxDays = 30) {
+   const it = await data.getItem(itemId);
+   if (!it) return { content: 'Data for this item is not available yet. Try again shortly.', embeds: [], components: [] };
+ 
+   const price = PRICE_CODES[priceCode];
+   const rows = await data.history(it.id, new Date(Date.now() - days * 86400000));
+   const r = renderMax(rows, { days, price });
+-  const components = controls(itemId, days, priceCode);
++  const components = controls(itemId, days, priceCode, maxDays);
+   const embed = new EmbedBuilder().setTitle(`📈 ${it.name}`).setFooter({ text: `Item #${it.id} · times in UTC` });
+ 
+   if (!r) {
+diff --git a/src/interactions.js b/src/interactions.js
+index d9798e4..466f98c 100644
+--- a/src/interactions.js
++++ b/src/interactions.js
+@@ -5,7 +5,7 @@ const { buildChartView, parseChartId } = require('./chartView');
+ const { buildDetail } = require('./detail');
+ const { load } = require('./configStore');
+ const { addChart } = require('./chartService');
+-const { requirePrime } = require('./primeAccess');
++const { planOf } = require('./primeAccess');
+ 
+ /** Botão "See more" de uma proposta do Top/Trends: detalhe privado. */
+ async function handleButton(i) {
+@@ -20,15 +20,18 @@ async function handleButton(i) {
+ }
+ 
+ /**
+- * Botão "View chart" (só Prime). Na mensagem do canal abre uma resposta privada; os botões dessa resposta
++ * Botão "View chart" (Economy 14 dias, Prime 30). Na mensagem do canal abre uma resposta privada; os botões dessa resposta
+  * (período e preço) editam-na no lugar.
+  */
+ async function handleChart(i) {
+   const { itemId, days, price, inPlace } = parseChartId(i.customId.slice(CHART_ID.length));
+   if (inPlace) await i.deferUpdate(); else await i.deferReply({ flags: MessageFlags.Ephemeral });
+-  // Só Prime. Verifica também nos botões de período/preço, caso o plano tenha expirado entretanto.
+-  if (!(await requirePrime(i))) return;
+-  return i.editReply(await buildChartView(itemId, days, price));
++  // Histórico: Economy (até 14 dias) e Prime (até 30). Verifica também nos botões, caso o plano tenha expirado.
++  const plan = await planOf(i);
++  if (plan === null) { try { await i.editReply({ content: '⚠️ I couldn\'t check your plan right now. Please try again in a minute.', embeds: [], components: [] }); } catch { } return; }
++  if (plan === 'free') { try { await i.editReply({ content: '🔒 Price history needs the **Economy** or **Prime** plan.', embeds: [], components: [] }); } catch { } return; }
++  const maxDays = plan === 'prime' ? 30 : 14;
++  return i.editReply(await buildChartView(itemId, Math.min(days, maxDays), price, maxDays));
+ }
+ 
+ module.exports = { handleButton, MORE_ID, CHART_ID };
+diff --git a/src/primeAccess.js b/src/primeAccess.js
+index 8c9e91a..3d6d02d 100644
+--- a/src/primeAccess.js
++++ b/src/primeAccess.js
+@@ -23,6 +23,24 @@ async function hasPrime(i) {
+   }
+ }
+ 
++/** 'prime' | 'economy' | 'free' | null (erro na BD). Moderadores contam como Prime. */
++async function planOf(i) {
++  if (isModerator(i)) return "prime";
++  const roles = i.member && i.member.roles;
++  const has = (id) => !!roles && (roles.cache ? roles.cache.has(id) : Array.isArray(roles) && roles.includes(id));
++  if (has(PLANS.prime.roleId)) return "prime";
++  try {
++    const sub = await subs.get(i.user.id);
++    const plan = sub && sub.expiresAt > new Date() ? PLANS[sub.plan] : null;
++    if (plan && plan.rank >= PLANS.prime.rank) return "prime";
++    if ((plan && plan.rank >= PLANS.economy.rank) || has(PLANS.economy.roleId)) return "economy";
++    return "free";
++  } catch (e) {
++    console.error("[plan] verificação falhou:", e.message);
++    return null;
++  }
++}
++
+ /**
+  * Para interações já confirmadas (deferReply/deferUpdate): devolve true se pode continuar;
+  * senão substitui a resposta por um aviso (privado) e devolve false.
+@@ -35,4 +53,4 @@ async function requirePrime(i) {
+   return false;
+ }
+ 
+-module.exports = { hasPrime, requirePrime, LOCKED };
++module.exports = { hasPrime, requirePrime, planOf, LOCKED };
+diff --git a/src/subscriptions/ui.js b/src/subscriptions/ui.js
+index 85ed7d0..8870699 100644
+--- a/src/subscriptions/ui.js
++++ b/src/subscriptions/ui.js
+@@ -24,8 +24,9 @@ function buildSelectRow() {
+ function buildEmbed() {
+   return new EmbedBuilder().setTitle("🛒 Plans").setDescription(
+     `Pick a plan below. The price is taken from your balance (\`/profile\`).\n\n` +
+-    `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month\n` +
+-    `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month\n\n` +
++    `\`\`⚪\`\` **Free** — offers below the free score ceiling, 2 cheapest listings, no price history, no alerts\n` +
++    `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month: 5 listings, direct links, sales numbers, price history (14 days), watch-mode alerts\n` +
++    `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month: everything unlocked, seller names, 7-day sales chart, history (30 days), faster refresh, top offers\n\n` +
+     `• Buying the same plan again adds **+1 month**.\n` +
+     `• You can upgrade to a higher plan at any time (a new 30 days start right away).\n` +
+     `• You can only switch to a lower plan after your current one ends.\n` +
