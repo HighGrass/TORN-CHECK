@@ -25,6 +25,9 @@ const { handleNotifySelect, SELECT_ID, startNotifyLoop, stopNotifyLoop } = requi
 const subsStore = require("./src/subscriptions/store");
 const { handlePlanSelect, SELECT_ID: PLAN_SELECT_ID } = require("./src/subscriptions/ui");
 const { startPlanLoop, stopPlanLoop } = require("./src/subscriptions/loop");
+// ---- Scan Machines ----
+const machinesStore = require("./src/machines/store");
+const { handleMachineSelect, SELECT_ID: MACHINE_SELECT_ID } = require("./src/machines/ui");
 // ---- Convites ----
 const inviteStore = require("./src/invites/store");
 const { startInviteTracking } = require("./src/invites/tracker");
@@ -106,6 +109,7 @@ async function main() {
   await balanceStore.init(db);
   await notifyStore.init(db);
   await subsStore.init(db);
+  await machinesStore.init(db);
   await inviteStore.init(db);
   await giveawayStore.init(db);
   await adminLog.init(db);
@@ -114,10 +118,6 @@ async function main() {
   await discordScan.init(db);
   statsChannels.init(db);
   collectorStatus.init(db);
-  try { // velocidade guardada por /collector speed
-    const sp = await collections.state.findOne({ _id: "speed" });
-    if (sp && Number.isFinite(sp.percent)) require("./src/settings").setSpeed(sp.percent);
-  } catch (e) { console.error("[speed] não consegui ler a velocidade guardada:", e.message); }
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
@@ -220,6 +220,10 @@ async function main() {
         await giveawayUi.handleJoin(interaction);
         return;
       }
+      if (interaction.isStringSelectMenu() && interaction.customId === MACHINE_SELECT_ID) {
+        await handleMachineSelect(interaction);
+        return;
+      }
       if (interaction.isStringSelectMenu() && interaction.customId === PLAN_SELECT_ID) {
         await handlePlanSelect(interaction);
         return;
@@ -234,10 +238,6 @@ async function main() {
       }
       if (interaction.isModalSubmit() && interaction.customId.startsWith("say:")) {
         await commands.get("say").modal(interaction);
-        return;
-      }
-      if (interaction.isModalSubmit() && interaction.customId.startsWith("planstext:")) {
-        await commands.get("plansedit").modal(interaction);
         return;
       }
       if (interaction.isModalSubmit() && interaction.customId.startsWith("boardintro:")) {
