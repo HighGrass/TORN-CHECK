@@ -422,6 +422,18 @@ function freshItem(id, maxAge) {
 const NEW_MAX_MS = 60_000, SHOWN_MAX_MS = 5 * 60_000;
 const RECHECK_MS = 30_000; // ofertas já publicadas nos deals: dados com mais de 30 s são pedidos de novo
 
+/** Vendas estimadas por dia (UTC) dos últimos `days` dias: [{ d:'YYYY-MM-DD', units, obsMs }], dias sem recolha a 0. */
+async function itemSales(id, days = 7) {
+  if (!db || !db.sales) return [];
+  const since = Math.floor(Date.now() / DAY_MS) * DAY_MS - (days - 1) * DAY_MS;
+  const docs = await db.sales.find({ itemId: Number(id), day: { $gte: new Date(since) } }, { projection: { _id: 0, day: 1, units: 1, obsMs: 1 } }).toArray();
+  const by = new Map(docs.map((x) => [new Date(x.day).toISOString().slice(0, 10), x]));
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(since + i * DAY_MS).toISOString().slice(0, 10), x = by.get(d);
+    return { d, units: x ? Number(x.units) || 0 : 0, obsMs: x ? Number(x.obsMs) || 0 : 0 };
+  });
+}
+
 /** Registos guardados de um item desde `since` (para os gráficos). */
 const itemHistory = (id, since) => getItemHistory(db.snapshots, id, since);
 
@@ -434,4 +446,4 @@ function searchItems(q, max = 25) {
   return out;
 }
 
-module.exports = { getStats, freshItem, NEW_MAX_MS, SHOWN_MAX_MS, RECHECK_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, searchItems, withBazaar };
+module.exports = { getStats, freshItem, NEW_MAX_MS, SHOWN_MAX_MS, RECHECK_MS, startFetcher, refresh, prioritize, forEachItem, getItem, history: itemHistory, itemSales, searchItems, withBazaar };

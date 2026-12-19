@@ -24,6 +24,7 @@ function withUserLock(userId, fn) {
 }
 
 const saveConfig = (guildId, cfg) => cfgCol.updateOne({ _id: guildId }, { $set: { ...cfg, guildId } }, { upsert: true });
+const getGuildConfig = (guildId) => cfgCol.findOne({ _id: guildId });
 const getConfigByMessage = (messageId) => cfgCol.findOne({ messageId });
 
 const get = (discordId) => col.findOne({ _id: discordId });
@@ -120,4 +121,4 @@ const listPendingRoles = (now) => col.find({ roleApplied: false, expiresAt: { $g
 const listActive = (guildId) => col.find({ guildId, expiresAt: { $gt: new Date() } }).toArray();
 const remove = (discordId) => col.deleteOne({ _id: discordId });
 
-module.exports = { init, isReady, grant, saveConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, markRolePending, listExpired, listPendingRoles, listActive, remove, set };
+module.exports = { init, isReady, grant, saveConfig, getGuildConfig, getConfigByMessage, withUserLock, get, purchase, markRoleApplied, markRolePending, listExpired, listPendingRoles, listActive, remove, set };

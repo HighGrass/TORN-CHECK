@@ -5,11 +5,15 @@ const num = (v, d, lo, hi) => {
   return v != null && v !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
 };
 
-const speed = () => num(process.env.SPEED, 100, 5, 200) / 100;
+// Velocidade definida por /collector speed (guardada na BD) tem prioridade sobre o .env.
+let override = null;
+const setSpeed = (pct) => { override = pct == null ? null : num(pct, 100, 5, 200); };
+const speed = () => (override != null ? override : num(process.env.SPEED, 100, 5, 200)) / 100;
 
 module.exports = {
   num,
   speed,
+  setSpeed,
   // pedidos por minuto à API do Torn (nunca passa de 90)
   tornRpm: () => Math.min(90, num(process.env.TORN_RPM, 70, 1, 90) * speed()),
   // fração do limite do weav3r.dev que é usada

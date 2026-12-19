@@ -4,7 +4,7 @@ const { MessageFlags } = require("discord.js");
 
 const PUBLIC = new Set(["history"]); // resposta visível para todos
 // Comandos que abrem um formulário não podem ser confirmados antes.
-const opensModal = (i) => i.commandName === "say" || i.options.getSubcommand(false) === "intro";
+const opensModal = (i) => i.commandName === "say" || i.commandName === "plansedit" || i.options.getSubcommand(false) === "intro";
 
 const strip = (options) => {
   if (typeof options === "string") return options;

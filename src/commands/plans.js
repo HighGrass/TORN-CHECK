@@ -29,8 +29,9 @@ module.exports = {
       return i.editReply("I need Send Messages and Embed Links in that channel.");
     }
 
-    const msg = await channel.send({ embeds: [applyEmbedOptions(buildEmbed(), style.opts)], components: [buildSelectRow()] });
-    await subs.saveConfig(i.guildId, { channelId: channel.id, messageId: msg.id });
+    const saved = await subs.getGuildConfig(i.guildId).catch(() => null);
+    const msg = await channel.send({ embeds: [applyEmbedOptions(buildEmbed(saved && saved.text), style.opts)], components: [buildSelectRow()] });
+    await subs.saveConfig(i.guildId, { channelId: channel.id, messageId: msg.id, style: style.opts });
     return i.editReply(`Message posted in ${channel}.`);
   }
 };

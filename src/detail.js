@@ -56,18 +56,19 @@ const unitText = (u) => (u ? `${signed(u.diff)} (${sg(u.pct)})` : '—');
 const arrow = (u) => (!u ? '' : u.diff > 0 ? '▲ ' : u.diff < 0 ? '▼ ' : '= ');
 
 /** r = { it, o, score } (proposta); cfg = configuração do /score */
-function buildDetail(r, cfg) {
+function buildDetail(r, cfg, plan = 'free') {
   const { it, o } = r;
   const ex = explain(o, cfg.buy, cfg.settings);
   const st = itemStats(it);
   const p = prices(it, o);
   const u = unitProfit(o);
 
-  const links = [
+  const paid = plan === 'economy' || plan === 'prime';
+  const links = paid ? [
     o.link && `[Open listing](${o.link})`,
     p.market && `[Item Market](${p.market.link})`,
     p.bazaar && `[Cheapest Bazaar](${p.bazaar.link})`,
-  ].filter(Boolean).join('  ·  ');
+  ].filter(Boolean).join('  ·  ') : '🔒 Direct links, 5 listings and price history need **Economy** or **Prime**.';
 
   const section = (name, lines) => ({ name, value: block(lines) });
 
@@ -108,7 +109,7 @@ function buildDetail(r, cfg) {
         ? st.walls.flatMap((w) => [`${money(w.lo)} – ${money(w.hi)}`, `${bar(w.pct)} ${w.pct.toFixed(0)}% · ${num(w.units)} un`])
           .concat(o.aboveWall ? ['Warning: listing above a wall'] : [])
         : ['None detected']),
-      section('CHEAPEST LISTINGS', st.top.map((l) =>
+      section('CHEAPEST LISTINGS', st.top.slice(0, paid ? 5 : 2).map((l) =>
         l.source.padEnd(8) + money(l.price).padStart(14) + ('x' + num(l.amount)).padStart(8))),
     );
   }
@@ -132,7 +133,7 @@ function buildDetail(r, cfg) {
     .setColor(color(ex.score))
     .setDescription(
       `**Score ${ex.score.toFixed(0)}**/100  ${bar(ex.score)}\n` +
-      `Buy **${num(o.qty)}x** at **${money(o.price)}** · ${o.source}${o.who ? ' · ' + escapeMarkdown(o.who) : ''}\n` +
+      `Buy **${num(o.qty)}x** at **${money(o.price)}** · ${o.source}${o.who && plan === 'prime' ? ' · ' + escapeMarkdown(o.who) : ''}\n` +
       links)
     .addFields(fields)
     .setFooter({ text: `Item #${it.id} · data from ${Math.round((Date.now() - it.at) / 60000)} min ago` })

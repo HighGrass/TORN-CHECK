@@ -114,6 +114,10 @@ async function main() {
   await discordScan.init(db);
   statsChannels.init(db);
   collectorStatus.init(db);
+  try { // velocidade guardada por /collector speed
+    const sp = await collections.state.findOne({ _id: "speed" });
+    if (sp && Number.isFinite(sp.percent)) require("./src/settings").setSpeed(sp.percent);
+  } catch (e) { console.error("[speed] não consegui ler a velocidade guardada:", e.message); }
 
   await collections.latest.createIndex({ itemId: 1 }, { unique: true });
   await collections.snapshots.createIndex({ itemId: 1, collectedAt: -1 });
@@ -230,6 +234,10 @@ async function main() {
       }
       if (interaction.isModalSubmit() && interaction.customId.startsWith("say:")) {
         await commands.get("say").modal(interaction);
+        return;
+      }
+      if (interaction.isModalSubmit() && interaction.customId.startsWith("planstext:")) {
+        await commands.get("plansedit").modal(interaction);
         return;
       }
       if (interaction.isModalSubmit() && interaction.customId.startsWith("boardintro:")) {

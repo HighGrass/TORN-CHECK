@@ -1,9 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { getItem, searchItems, prioritize } = require('../dataSource');
-const { bestProposal } = require('../topBoard');
-const { buildDetail } = require('../detail');
-const { load } = require('../configStore');
-const { addChart } = require('../chartService');
+const { detailReply } = require('../detailReply');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -30,9 +27,6 @@ module.exports = {
       }
     }
     if (!item) return i.editReply('ℹ️ This item has no market data yet. Try again in a moment.');
-    const cfg = load();
-    const r = bestProposal(item, cfg, true);
-    if (!r) return i.editReply(`ℹ️ **${item.name}** has no listings right now.`);
-    return i.editReply({ embeds: [await addChart(buildDetail(r, cfg), r.it.id)] });
+    return detailReply(i, item);
   },
 };

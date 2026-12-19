@@ -3,6 +3,7 @@ const { ActionRowBuilder, StringSelectMenuBuilder, EmbedBuilder, MessageFlags } 
 const subs = require("./store");
 const roles = require("./roles");
 const { PLANS } = require("./plans");
+const { columnsEmbed } = require("../columns");
 
 const SELECT_ID = "plans:select";
 const fmt = (n) => Number(n).toLocaleString("en-US");
@@ -21,17 +22,33 @@ function buildSelectRow() {
   );
 }
 
-function buildEmbed() {
-  return new EmbedBuilder().setTitle("🛒 Plans").setDescription(
-    `Pick a plan below. The price is taken from your balance (\`/profile\`).\n\n` +
-    `\`\`⚪\`\` **Free** — offers below the free score ceiling, 2 cheapest listings, no price history, no alerts\n` +
-    `\`\`🟢\`\` **Economy** — $${fmt(PLANS.economy.price)}/month: 5 listings, direct links, sales numbers, price history (14 days), watch-mode alerts\n` +
-    `\`\`💎\`\` **Prime** — $${fmt(PLANS.prime.price)}/month: everything unlocked, seller names, 7-day sales chart, history (30 days), faster refresh, top offers\n\n` +
-    `• Buying the same plan again adds **+1 month**.\n` +
-    `• You can upgrade to a higher plan at any time (a new 30 days start right away).\n` +
-    `• You can only switch to a lower plan after your current one ends.\n` +
-    `• Check your plan with \`/plan status\`.`
-  );
+// Texto editável (/plansedit). Cada coluna é um texto: a 1.ª linha é o título, o resto é o conteúdo.
+function defaultText() {
+  const bullets = (l) => l.map((x) => `• ${x}`).join("\n");
+  return {
+    description:
+      "Pick a plan below. The price is taken from your balance (`/profile`).\n\n" +
+      "• Buying the same plan again adds **+1 month**.\n" +
+      "• You can upgrade to a higher plan at any time (a new 30 days start right away).\n" +
+      "• You can only switch to a lower plan after your current one ends.\n" +
+      "• Check your plan with `/plan status`.",
+    cols: [
+      `⚪ Free\n**$0**\n\n` + bullets(["Offers below the free score ceiling", "2 cheapest listings", "Sales label only", "No price history", "No alerts"]),
+      `🟢 Economy\n**$${fmt(PLANS.economy.price)}/month**\n\n` + bullets(["5 listings", "Direct links", "Sales numbers", "Price history (14 days)", "Watch-mode alerts"]),
+      `💎 Prime\n**$${fmt(PLANS.prime.price)}/month**\n\n` + bullets(["Everything unlocked", "Seller names", "7-day sales chart", "Price history (30 days)", "Faster refresh", "Top offers"]),
+    ],
+  };
+}
+
+const splitCol = (raw) => {
+  const t = String(raw || "").replace(/\r/g, "").trim(), i = t.indexOf("\n");
+  return i < 0 ? { title: t, text: "" } : { title: t.slice(0, i).trim(), text: t.slice(i + 1).trim() };
+};
+
+/** text = { description, cols: [3 textos] } (ou nada = texto por defeito). */
+function buildEmbed(text) {
+  const t = text && Array.isArray(text.cols) ? text : defaultText();
+  return columnsEmbed({ title: "🛒 Plans", description: t.description || undefined }, t.cols.map(splitCol));
 }
 
 // Corre a compra e devolve o texto de resposta para o utilizador.
@@ -77,4 +94,4 @@ async function handlePlanSelect(interaction) {
   }
 }
 
-module.exports = { SELECT_ID, buildSelectRow, buildEmbed, runPurchase, handlePlanSelect };
+module.exports = { SELECT_ID, buildSelectRow, buildEmbed, defaultText, runPurchase, handlePlanSelect };
